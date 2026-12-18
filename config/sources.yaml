@@ -1,0 +1,27 @@
+# Document classification for ingestion. First matching rule wins.
+# match: package folder kind + case-insensitive filename keywords (all must match) + optional suffix.
+# llm_allowed: only public documents may ever be sent to an external LLM (package Read Me, section 6).
+version: "0.1"
+rules:
+  - {folder: public_inputs, keywords: [rhp], suffix: .pdf, doc_type: rhp, tier: 1,
+     owner: Issuer, confidentiality: public, llm_allowed: true}
+  - {folder: public_inputs, keywords: [anchor intimation], suffix: .pdf, doc_type: anchor_filing, tier: 3,
+     owner: Issuer, confidentiality: public, llm_allowed: true}
+  - {folder: public_inputs, keywords: [postanchor], suffix: .pdf, doc_type: exchange_filing, tier: 2,
+     owner: NSE, confidentiality: public, llm_allowed: true}
+  - {folder: public_inputs, keywords: [issue information], suffix: .pdf, doc_type: exchange_filing, tier: 2,
+     owner: NSE, confidentiality: public, llm_allowed: true, snapshot: true}
+  - {folder: public_inputs, keywords: [price band], suffix: .pdf, doc_type: price_band_ad, tier: 2,
+     owner: Issuer (newspaper advertisement), confidentiality: public, llm_allowed: true, ocr: true}
+  - {folder: public_inputs, keywords: [rating], suffix: .pdf, doc_type: rating_rationale, tier: 5,
+     owner: Crisil Ratings, confidentiality: restricted, llm_allowed: false, redistribution_restricted: true}
+  - {folder: public_inputs, keywords: [link], suffix: .docx, doc_type: public_snapshot, tier: 5,
+     owner: Public portals (links only), confidentiality: public, llm_allowed: false}
+  - {folder: internal_inputs, keywords: [equity_investments], suffix: .pdf, doc_type: investment_policy, tier: 4,
+     owner: AU Bank (policy owner), confidentiality: confidential, llm_allowed: false, ocr: true}
+  - {folder: internal_inputs, keywords: [capital market exposure], suffix: .pptx, doc_type: cme_summary, tier: 4,
+     owner: AU Bank Treasury, confidentiality: confidential, llm_allowed: false}
+  - {folder: expected_output, keywords: [], doc_type: template, tier: 6,
+     owner: AU Bank DCM, confidentiality: confidential, llm_allowed: false}
+  - {folder: governance, keywords: [], doc_type: governance, tier: null,
+     owner: AU Bank DCM, confidentiality: internal, llm_allowed: false}

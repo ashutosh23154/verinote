@@ -157,7 +157,7 @@ class DocumentRecord(_Model):
     doc_id: str
     file_name: str
     doc_type: DocType
-    source_tier: SourceTier
+    source_tier: SourceTier | None = None  # governance documents sit outside the hierarchy
     version_or_date: str | None = None
     source_owner: str
     confidentiality: Confidentiality

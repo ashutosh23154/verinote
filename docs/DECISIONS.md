@@ -137,3 +137,36 @@ narrative is labelled as AI-generated and every number in it is checked against 
 **D22. Python 3.11 via uv; `formulas` for Excel parity (P).** The machine's default Python is 3.14 (some
 dependencies lack wheels). LibreOffice is not installed, so Excel-vs-Python parity uses the `formulas` library to
 recalculate the generated workbook.
+
+## Parsing (M1)
+
+**D24. Printed page numbers are detected, never hardcoded (T, 18 Dec).** Citations use the page number printed on
+the page, which is what a banker looks up. The parser finds one document-wide offset when it explains most pages
+(Tonbo RHP: printed = PDF − 5) and otherwise reads each page's footer (the policy extract jumps 26 → 38 → 45 → 56).
+A single unreadable footer between two known pages is filled in and marked *inferred* (policy p.39).
+
+**D25. OCR'd numbers are accepted only when the document's own arithmetic confirms them (T, 18 Dec).** The price-band
+ads have no usable text layer. A single OCR pass misread the offer table (57,282,100 as 67,282,100 and ₹38,092.60 mn
+as ₹36,092.60 mn), and higher-resolution re-reads disagreed with each other, so majority voting is unsafe. We gather
+candidate readings from several passes and accept only the one combination satisfying the ad's printed identities:
+shares × floor price = floor market cap and shares × cap price = cap market cap. A field with no unique consistent
+combination keeps its first-pass value at confidence 0.40 (NEEDS_REVIEW). Other OCR fields carry the lowest Tesseract
+word confidence of the digits they contain.
+
+**D26. Section map from the RHP's own table of contents (T, 18 Dec).** Each TOC entry's printed page is converted
+with the detected offset and verified by finding the title at the top of that page (searching ±4 pages if needed).
+Section keys come from `config/rhp_sections.yaml`. SEBI ICDR fixes the chapter structure of Indian offer
+documents, so the same keys work for other RHPs. A missing required section is reported as a parsing exception.
+
+**D27. Anchor investor categories come from the issuer's own sub-tables, not name guessing (T, 18 Dec).** The
+anchor letter lists all 43 allottees and then separate tables for mutual-fund schemes and life insurers, with
+totals. A row is labelled mutual fund or insurer only if it appears in that sub-table; everything else is "other".
+Every row is also checked for shares × price = amount.
+
+**D28. Policy clause wording is located by short generic phrases (T, 18 Dec).** Bullets do not survive OCR, so each
+clause reference in the public policy config carries a short locator phrase (e.g. "free float"). At run time the
+clause sentence is read from the scan into the run folder, shown beside its rule, and never committed.
+
+**D29. Application sizing reference (P, 18 Dec).** VeriNote shows the maximum permissible QIB bid (quantity and
+value at the cap price, from the NSE post-anchor page) as a reference for sizing. The proposed application amount
+remains a reviewer input.

@@ -46,6 +46,20 @@ Folder names may vary slightly; VeriNote finds them by their `01`–`04` prefixe
   value listed in the local denylist built by `scripts/build_sensitive_terms.py`.
 - Demo mode masks internal bank figures (exposure, net worth, portfolio) in screenshots and published results.
 
+## Running
+
+```bash
+./verinote run            # ingest + parse the Tonbo package into runs/tonbo/ (gitignored)
+./verinote ingest         # vault manifest only: SHA-256, type, source tier, confidentiality
+./verinote parse          # page text + OCR, RHP section map, source candidates, policy clause locations
+```
+
+The first run OCRs the scanned policy extract and both price-band ads (about a minute). OCR output is cached by
+file checksum, so later runs take a few seconds. `./verinote` sets `PYTHONPATH` itself.
+
+Tests: `.venv/bin/pytest`. Tests that need the confidential case package are skipped automatically when `data/`
+is absent.
+
 ## Architecture, sample run, results, limitations, responsible AI
 
 *TBD (M1–M6).*

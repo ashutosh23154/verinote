@@ -1,0 +1,45 @@
+# RHP section keys → title patterns (case-insensitive regex, matched against table-of-contents titles after
+# removing any "SECTION <roman> –" prefix). SEBI ICDR fixes the structure of Indian offer documents, so the same
+# keys work across Mainboard and SME RHPs. First matching key wins.
+version: "0.1"
+sections:
+  definitions: "^DEFINITIONS AND ABBREVIATIONS"
+  conventions: "^CERTAIN CONVENTIONS"
+  forward_looking: "^FORWARD.LOOKING STATEMENTS"
+  risk_factors: "^RISK FACTORS$"
+  the_offer: "^THE (OFFER|ISSUE)$"
+  summary_financials: "^SUMMARY (OF )?FINANCIAL INFORMATION"
+  contingent_liabilities_summary: "^SUMMARY OF CONTINGENT LIABILITIES"
+  related_party_summary: "^SUMMARY OF RELATED PARTY"
+  general_information: "^GENERAL INFORMATION$"
+  capital_structure: "^CAPITAL STRUCTURE$"
+  objects: "^OBJECTS? OF THE (OFFER|ISSUE)"
+  basis_for_offer_price: "^BASIS FOR (THE )?(OFFER|ISSUE) PRICE"
+  tax_benefits: "^STATEMENT OF (POSSIBLE )?SPECIAL TAX"
+  industry_overview: "^INDUSTRY OVERVIEW"
+  our_business: "^OUR BUSINESS$"
+  key_regulations: "^KEY REGULATIONS"
+  history_corporate_matters: "^HISTORY AND CERTAIN CORPORATE"
+  our_management: "^OUR MANAGEMENT$"
+  our_promoters: "^OUR PROMOTERS?( AND PROMOTER GROUP)?$"
+  dividend_policy: "^DIVIDEND POLICY"
+  restated_financials: "^(RESTATED|FINANCIAL) (CONSOLIDATED )?FINANCIAL (STATEMENTS|INFORMATION)|^RESTATED CONSOLIDATED"
+  other_financial_information: "^OTHER FINANCIAL INFORMATION"
+  mdna: "^MANAGEMENT.?S DISCUSSION AND ANALYSIS"
+  capitalisation: "^CAPITALI[SZ]ATION STATEMENT"
+  indebtedness: "^FINANCIAL INDEBTEDNESS"
+  outstanding_litigation: "^OUTSTANDING LITIGATION"
+  government_approvals: "^GOVERNMENT AND OTHER APPROVALS"
+  group_companies: "^(OUR )?GROUP COMPANIES"
+  other_regulatory_disclosures: "^OTHER REGULATORY AND STATUTORY DISCLOSURES"
+  terms_of_offer: "^TERMS OF THE (OFFER|ISSUE)"
+  offer_structure: "^(OFFER|ISSUE) STRUCTURE"
+  offer_procedure: "^(OFFER|ISSUE) PROCEDURE"
+  foreign_ownership: "^RESTRICTIONS ON FOREIGN OWNERSHIP"
+  articles_of_association: "^MAIN PROVISIONS OF THE ARTICLES"
+  material_contracts: "^MATERIAL CONTRACTS"
+  declaration: "^DECLARATION$"
+# Sections the extractors need; a missing one is reported as a parsing exception.
+required: [risk_factors, the_offer, summary_financials, general_information, capital_structure, objects,
+           basis_for_offer_price, industry_overview, our_business, our_management, our_promoters,
+           restated_financials, outstanding_litigation, terms_of_offer, offer_structure]

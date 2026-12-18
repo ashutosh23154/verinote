@@ -1,0 +1,8 @@
+#!/bin/sh
+# VeriNote entry point: ./verinote <command>  (see ./verinote --help)
+# Sets PYTHONPATH explicitly instead of relying on an editable install (macOS can hide .pth files in .venv,
+# which makes Python skip them).
+DIR=$(cd "$(dirname "$0")" && pwd)
+PY="$DIR/.venv/bin/python"
+[ -x "$PY" ] || PY=python3
+PYTHONPATH="$DIR/src${PYTHONPATH:+:$PYTHONPATH}" exec "$PY" -m verinote.cli "$@"

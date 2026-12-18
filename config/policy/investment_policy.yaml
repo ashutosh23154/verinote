@@ -24,30 +24,31 @@ policy_version: null
 page_map: {25: 1, 26: 2, 38: 3, 39: 4, 40: 5, 41: 6, 42: 7, 43: 8, 45: 9, 46: 10, 56: 11, 57: 12, 58: 13}
 
 clauses:
+  # locate: a short generic phrase used to find the clause sentence in the OCR text (bullets do not survive OCR).
   EQ-ML-INTERNAL:   {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Overall Limit – Internal Limit", printed_page: 40}
-  EQ-ML-RATING:     {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Rating", printed_page: 40}
-  EQ-ML-MCAP:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "post-Issue Market Capitalization", printed_page: 40}
-  EQ-ML-OL-1:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other limits", bullet: 1, printed_page: 40}
-  EQ-ML-OL-2:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other limits", bullet: 2, printed_page: 40}
-  EQ-ML-OL-3:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other limits", bullet: 3, printed_page: 40}
-  EQ-ML-OL-4:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other limits", bullet: 4, printed_page: 40}
-  EQ-ML-OC-1:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other conditions", bullet: 1, printed_page: 40}
-  EQ-ML-OC-2:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other conditions", bullet: 2, printed_page: 40}
-  EQ-ML-OC-3:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other conditions", bullet: 3, printed_page: 40}
-  EQ-ML-OC-4:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other conditions", bullet: 4, printed_page: 40}
-  EQ-REG-ENTITY:    {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Overall Limit – Regulatory Limit", bullet: 1, printed_page: 39}
-  EQ-REG-AGG:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Overall Limit – Regulatory Limit", bullet: 2, printed_page: 39}
+  EQ-ML-RATING:     {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Rating", printed_page: 40, locate: "rating"}
+  EQ-ML-MCAP:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "post-Issue Market Capitalization", printed_page: 40, locate: "market capitali"}
+  EQ-ML-OL-1:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other limits", bullet: 1, printed_page: 40, locate: "must be profitable"}
+  EQ-ML-OL-2:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other limits", bullet: 2, printed_page: 40, locate: "free float"}
+  EQ-ML-OL-3:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other limits", bullet: 3, printed_page: 40, locate: "holding of the bank"}
+  EQ-ML-OL-4:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other limits", bullet: 4, printed_page: 40, locate: "industry or group"}
+  EQ-ML-OC-1:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other conditions", bullet: 1, printed_page: 40, locate: "track record"}
+  EQ-ML-OC-2:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other conditions", bullet: 2, printed_page: 40, locate: "legal cases"}
+  EQ-ML-OC-3:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other conditions", bullet: 3, printed_page: 40, locate: "defaulted"}
+  EQ-ML-OC-4:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other conditions", bullet: 4, printed_page: 40, locate: "shall be listed"}
+  EQ-REG-ENTITY:    {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Overall Limit – Regulatory Limit", bullet: 1, printed_page: 39, locate: "in any entity individually"}
+  EQ-REG-AGG:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Overall Limit – Regulatory Limit", bullet: 2, printed_page: 39, locate: "aggregate equity investments"}
   EQ-REG-INVESTEE:  {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Limits in terms of investee's capital", printed_page: 39}
-  EQ-GEN-SAST:      {section: "8.6 Investment in Equity Shares including IPO/FPO/OFS/QIB", bullet: 1, printed_page: 25}
-  EQ-GEN-BR19:      {section: "8.6 Investment in Equity Shares including IPO/FPO/OFS/QIB", bullet: 2, printed_page: 25}
-  EQ-GEN-IC:        {section: "8.6 Investment in Equity Shares including IPO/FPO/OFS/QIB", bullet: 3, printed_page: 25}
+  EQ-GEN-SAST:      {section: "8.6 Investment in Equity Shares including IPO/FPO/OFS/QIB", bullet: 1, printed_page: 25, locate: "Guidelines investments"}
+  EQ-GEN-BR19:      {section: "8.6 Investment in Equity Shares including IPO/FPO/OFS/QIB", bullet: 2, printed_page: 25, locate: "Banking Regulation Act"}
+  EQ-GEN-IC:        {section: "8.6 Investment in Equity Shares including IPO/FPO/OFS/QIB", bullet: 3, printed_page: 25, locate: "approval by Investment committee"}
   EQ-SME-INTERNAL:  {section: "vii. Equity Primary Issuance – SME IPO/FPO/OFS/QIB", row: "Internal Limit", printed_page: 42}
   EQ-SME-OL-1:      {section: "vii. Equity Primary Issuance – SME IPO/FPO/OFS/QIB", row: "Other limits", bullet: 1, printed_page: 42}
   EQ-SME-OL-2:      {section: "vii. Equity Primary Issuance – SME IPO/FPO/OFS/QIB", row: "Other limits", bullet: 2, printed_page: 42}
   EQ-SME-OL-3:      {section: "vii. Equity Primary Issuance – SME IPO/FPO/OFS/QIB", row: "Other limits", bullet: 3, printed_page: 42}
   EQ-SME-OC-1:      {section: "vii. Equity Primary Issuance – SME IPO/FPO/OFS/QIB", row: "Other conditions", bullet: 1, printed_page: 42}
-  STOP-LOSS-EQ:     {section: "VI. Stop Loss Limits", row: "Equity-IPO Mainline / SME", printed_page: 46}
-  DELEGATION-EQ:    {section: "V. Limits on Delegated authority for Investments", row: "6 Equity (Primary)", printed_page: 45}
+  STOP-LOSS-EQ:     {section: "VI. Stop Loss Limits", row: "Equity-IPO Mainline / SME", printed_page: 46, locate: "stop loss"}
+  DELEGATION-EQ:    {section: "V. Limits on Delegated authority for Investments", row: "6 Equity (Primary)", printed_page: 45, locate: "Equity (Primary)"}
   NOTE-CONTENTS:    {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "appraisal note will contain", printed_page: 40}
 
 settings:
