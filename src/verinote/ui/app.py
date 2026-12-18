@@ -405,7 +405,7 @@ elif screen == "Versions":
             st.dataframe(pd.DataFrame([{"Rule": x["rule"], "Before": x["before"], "After": x["after"],
                                         "Actual before": M.rule_text(x["rule"], x["actual_before"], kind="actual"),
                                         "Actual after": M.rule_text(x["rule"], x["actual_after"], kind="actual"),
-                                        "Confirmed by": x["by"]} for x in d["policy"]]),
+                                        "Confirmed by": x["by"] or ""} for x in d["policy"]]),
                          hide_index=True, use_container_width=True)
     with st.form("approve"):
         st.markdown(f"**Approve v{current} for submission to the Investment Committee**")
