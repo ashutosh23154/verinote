@@ -14,6 +14,7 @@ The repository will be public. This check scans every file git would track
 Usage:
     python scripts/check_public_safety.py            # all tracked + untracked-not-ignored files
     python scripts/check_public_safety.py --staged   # staged files only (pre-commit hook)
+    python scripts/check_public_safety.py --history  # every file version in every commit (run before each push)
 """
 
 from __future__ import annotations
@@ -78,16 +79,77 @@ def term_regex(term: str) -> re.Pattern[str]:
     return re.compile(re.escape(t))
 
 
+def check_path_and_text(rel: str, raw: str | None, terms: list[str], patterns, problems: list[str]) -> None:
+    is_env = Path(rel).name.startswith(".env") and Path(rel).name != ".env.example"
+    if rel.startswith(FORBIDDEN_PREFIXES) or is_env:
+        problems.append(f"{rel}: forbidden path (confidential area)")
+        return
+    if Path(rel).suffix.lower() in BINARY_SUFFIXES:
+        if rel not in BINARY_ALLOW:
+            problems.append(f"{rel}: office/PDF binary not on the allowlist")
+        return
+    if raw is None:
+        return
+    for pat in SECRET_PATTERNS:
+        if pat.search(raw):
+            problems.append(f"{rel}: looks like a secret ({pat.pattern[:20]}...)")
+    norm = normalise(raw)
+    for term, rx in patterns:
+        if rx.search(norm):
+            problems.append(f"{rel}: contains a denylisted internal/sample value (term #{terms.index(term) + 1})")
+
+
+def history_blobs() -> list[tuple[str, str, str]]:
+    """(commit, path, blob) for every file version in every commit reachable from any ref."""
+    commits = subprocess.run(["git", "rev-list", "--all"], cwd=REPO, capture_output=True, text=True,
+                             check=True).stdout.split()
+    seen: set[tuple[str, str]] = set()
+    out = []
+    for c in commits:
+        tree = subprocess.run(["git", "ls-tree", "-r", c], cwd=REPO, capture_output=True, text=True,
+                              check=True).stdout
+        for line in tree.splitlines():
+            meta, path = line.split("\t", 1)
+            blob = meta.split()[2]
+            if (blob, path) not in seen:
+                seen.add((blob, path))
+                out.append((c[:7], path, blob))
+    return out
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--staged", action="store_true", help="check staged files only")
+    parser.add_argument("--history", action="store_true", help="check every file version in git history")
     args = parser.parse_args()
 
-    files = candidate_files(args.staged)
     terms = load_denylist()
     patterns = [(t, term_regex(t)) for t in terms]
     problems: list[str] = []
 
+    if args.history:
+        blobs = history_blobs()
+        for commit, rel, blob in blobs:
+            data = subprocess.run(["git", "cat-file", "-p", blob], cwd=REPO, capture_output=True, check=True).stdout
+            try:
+                raw = data.decode("utf-8")
+            except UnicodeDecodeError:
+                raw = None
+            before = len(problems)
+            check_path_and_text(rel, raw, terms, patterns, problems)
+            for i in range(before, len(problems)):
+                problems[i] = f"[{commit}] {problems[i]}"
+        if not DENYLIST.exists():
+            print("WARNING: no local denylist found; run scripts/build_sensitive_terms.py (needs data/).")
+        if problems:
+            print("PUBLIC-SAFETY CHECK FAILED (history):")
+            for p in problems:
+                print("  -", p)
+            return 1
+        print(f"Public-safety check passed on full history ({len(blobs)} file versions, {len(terms)} denylisted terms).")
+        return 0
+
+    files = candidate_files(args.staged)
     for rel in files:
         is_env = Path(rel).name.startswith(".env") and Path(rel).name != ".env.example"
         if rel.startswith(FORBIDDEN_PREFIXES) or is_env:
