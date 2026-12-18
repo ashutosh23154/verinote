@@ -49,12 +49,13 @@ Folder names may vary slightly; VeriNote finds them by their `01`–`04` prefixe
 ## Running
 
 ```bash
-./verinote run            # ingest → parse/extract → reconcile → calc → policy, into runs/tonbo/ (gitignored)
+./verinote run            # ingest → parse/extract → reconcile → calc → policy → generate (runs/, outputs/: gitignored)
 ./verinote ingest         # vault manifest only: SHA-256, type, source tier, confidentiality
 ./verinote parse          # page text + OCR, RHP section map, RHP tables/text/narrative, source candidates
 ./verinote reconcile      # one value per field and period: hierarchy, conflicts, unit checks, derived fields
 ./verinote calc           # metric registry in Decimal: valuation, financials, anchor book, allocation, limits
 ./verinote policy         # every policy rule with clause, threshold, actual, status; overall status
+./verinote generate       # IPO Working (.xlsx, live formulas), IC Note (.docx), exception report (.md)
 ./verinote attest track_record --by "Name" --reason "evidence"   # reviewer confirmation, audited
 ./verinote eval           # score against the local answer key (needs data/local/answer_key/, never committed)
 ```

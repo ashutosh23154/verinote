@@ -1,6 +1,6 @@
 """VeriNote command line. Usage: ./verinote <command> [--case tonbo]
 
-Commands: ingest, parse (incl. RHP extraction), reconcile, calc, policy, run (all of these in order), eval,
+Commands: ingest, parse (incl. RHP extraction), reconcile, calc, policy, generate, run (all of these in order), eval,
 attest <rule_id> --by NAME --reason TEXT (reviewer confirmation of a qualitative policy condition).
 """
 
@@ -132,6 +132,32 @@ def _attest(case: str, rule_id: str, by: str, reason: str) -> int:
     return 0
 
 
+def _generate(case: str) -> None:
+    import json
+
+    from .generate.parity import check_parity
+    from .generate.run import generate
+
+    t = time.perf_counter()
+    run_dir = RUNS_DIR / case
+    res = generate(case, run_dir)
+    par = check_parity(res["xlsx"], res["parity"])
+    (run_dir / "parity.json").write_text(json.dumps(par, indent=1), encoding="utf-8")
+    (run_dir / "ic_sections.json").write_text(json.dumps(res["ic"], indent=1, default=str), encoding="utf-8")
+    c = res["ic"]["completeness"]
+    print(f"generate (v{res['version']}) in {time.perf_counter() - t:.1f}s:")
+    print(f"  IPO Working  {res['xlsx'].relative_to(res['xlsx'].parents[2])}  "
+          f"Excel-vs-Python parity {par['matched']}/{par['checked']}")
+    for m in par["mismatches"][:10]:
+        print(f"    MISMATCH {m['metric']}: excel {m['excel']} python {m['python']}")
+    print(f"  IC Note      {res['docx'].relative_to(res['docx'].parents[2])}  sections populated "
+          f"{c['populated']}/{c['scored']} ({c['pct']}%), {c['human_only_blank']} left blank for the committee; "
+          f"guardrail flags {len(res['ic']['guardrail_flags'])}")
+    for f in res["ic"]["guardrail_flags"][:10]:
+        print(f"    FLAG {f}")
+    print(f"  Exceptions   {res['exceptions'].relative_to(res['exceptions'].parents[2])}")
+
+
 def _eval(case: str) -> None:
     """Score against the local answer key (gitignored); writes runs/<case>/eval_fields.json, prints totals only."""
     import json
@@ -161,11 +187,19 @@ def _eval(case: str) -> None:
         for r in mres["rows"]:
             if not r["ok"]:
                 print(f"    MISMATCH {r['metric']} [{r['basis']}]: {r['detail']}")
+    par_p, ic_p = RUNS_DIR / case / "parity.json", RUNS_DIR / case / "ic_sections.json"
+    if par_p.exists():
+        par = json.loads(par_p.read_text(encoding="utf-8"))
+        print(f"  Excel-vs-Python parity   {par['matched']}/{par['checked']} live formulas")
+    if ic_p.exists():
+        c = json.loads(ic_p.read_text(encoding="utf-8"))["completeness"]
+        print(f"  IC note completeness     {c['populated']}/{c['scored']} = {c['pct']}% "
+              f"(+{c['human_only_blank']} committee-only sections left blank)")
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="verinote", description=__doc__.splitlines()[0])
-    ap.add_argument("command", choices=["ingest", "parse", "reconcile", "calc", "policy", "eval", "attest", "run"])
+    ap.add_argument("command", choices=["ingest", "parse", "reconcile", "calc", "policy", "generate", "eval", "attest", "run"])
     ap.add_argument("rule_id", nargs="?", help="for attest: the attestation rule id")
     ap.add_argument("--case", default="tonbo")
     ap.add_argument("--by", help="for attest: reviewer name")
@@ -181,6 +215,8 @@ def main(argv: list[str] | None = None) -> int:
         _calc(args.case)
     if args.command in ("policy", "run"):
         _policy(args.case)
+    if args.command in ("generate", "run"):
+        _generate(args.case)
     if args.command == "eval":
         _eval(args.case)
     if args.command == "attest":

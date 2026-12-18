@@ -150,3 +150,27 @@ def test_tonbo_overall_blocked_until_reviewer(tonbo_calc):
     s = tonbo_calc["summary"]
     assert s["overall"] == "BLOCKED_MANUAL_REVIEW"
     assert any("attestation" in r for r in s["reasons"])
+
+
+# ---------------------------------------------------------------- M4 on Tonbo
+
+
+def test_tonbo_outputs_parity_and_completeness(tonbo_reconciled, tonbo_calc, tmp_path):
+    from verinote.calculate import Calculator
+    from verinote.generate.excel import build_workbook
+    from verinote.generate.icnote import build_ic_note
+    from verinote.generate.parity import check_parity
+    from verinote.generate.run import policy_params
+    from verinote.policy import PolicyEngine, overall_status
+
+    values = tonbo_reconciled["resolved"] + tonbo_reconciled["supplementary"]
+    metrics = Calculator(values).run()
+    tests = PolicyEngine(values, metrics).run()
+    summary = overall_status(tests)
+    parity = build_workbook("tonbo", values, metrics, tests, summary, tonbo_reconciled["exceptions"], [],
+                            policy_params(), 1, tmp_path / "w.xlsx")
+    res = check_parity(tmp_path / "w.xlsx", parity)
+    assert res["checked"] >= 100 and res["matched"] == res["checked"], res["mismatches"][:5]
+    ic = build_ic_note("tonbo", values, metrics, tests, summary, tonbo_reconciled["exceptions"], 1, tmp_path / "n.docx")
+    assert ic["completeness"]["pct"] >= 90
+    assert ic["guardrail_flags"] == []

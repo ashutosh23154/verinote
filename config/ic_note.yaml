@@ -1,0 +1,30 @@
+# IC Note structure (v0.1). Section order follows the sample IC note's format (format reference only) and the
+# outputs listed in the brief. Each section names the fields and metrics it draws on; the generator fills it only
+# from verified records and cites every fact inline as [Source p. N]. Recommendation and sign-off sections are
+# always left blank for humans (CLAUDE.md §6.5). Completeness = populated sections ÷ sections in this list.
+
+version: "0.1"
+sections:
+  - {id: header, title: "Investment Committee Note: IPO Investment Proposal"}
+  - {id: executive_summary, title: "Executive Summary"}
+  - {id: promoter_background, title: "Promoter Background"}
+  - {id: company_profile, title: "Business Overview"}
+  - {id: industry_overview, title: "Industry Overview"}
+  - {id: strengths, title: "Competitive Strengths"}
+  - {id: strategies, title: "Key Business Strategies"}
+  - {id: issue_details, title: "Issue Details"}
+  - {id: objects, title: "Objects of the Issue"}
+  - {id: financial_analysis, title: "Financial Analysis (Restated Consolidated)"}
+  - {id: valuation, title: "Valuation"}
+  - {id: peer_comparison, title: "Peer Comparison"}
+  - {id: anchor_assessment, title: "Anchor Book Assessment"}
+  - {id: risks, title: "Key Risks"}
+  - {id: limits, title: "Limits and Current Exposure"}
+  - {id: regulatory_limits, title: "Regulatory Limits"}
+  - {id: compliance, title: "Investment Policy Compliance"}
+  - {id: proposal, title: "Proposal and Allotment Scenarios"}
+  - {id: exceptions, title: "Deviations, Exceptions and Open Items"}
+  - {id: recommendation, title: "Recommendation", human_only: true}
+  - {id: signoff, title: "Proposed / Checked / Approved", human_only: true}
+  - {id: annexure, title: "Annexure: Directors and Shareholding"}
+  - {id: sources, title: "Sources and Method"}

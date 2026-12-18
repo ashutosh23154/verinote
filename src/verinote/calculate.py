@@ -209,15 +209,15 @@ class Calculator:
                       lambda total_offer_shares, price, shares_employee_reservation, employee_discount:
                       (total_offer_shares * price - shares_employee_reservation * employee_discount) / CR,
                       price_basis=basis,
-                      xl=f"=(total_offer_shares*{px}-shares_employee_reservation*employee_discount)/1E7")
+                      xl=f"=(total_offer_shares*{px}-shares_employee_reservation*employee_discount)/10000000")
             self.calc("fresh_issue_proceeds", "fresh_issue_shares × price ÷ 1e7", "INR_crore",
                       {"fresh_issue_shares": F("fresh_issue_shares"), "price": pref},
                       lambda fresh_issue_shares, price: fresh_issue_shares * price / CR, price_basis=basis,
-                      xl=f"=fresh_issue_shares*{px}/1E7")
+                      xl=f"=fresh_issue_shares*{px}/10000000")
             self.calc("market_cap_post", "post_issue_shares × price ÷ 1e7", "INR_crore",
                       {"post_issue_shares": F("post_issue_shares"), "price": pref},
                       lambda post_issue_shares, price: post_issue_shares * price / CR, price_basis=basis,
-                      xl=f"=post_issue_shares*{px}/1E7")
+                      xl=f"=post_issue_shares*{px}/10000000")
 
     def _valuation(self) -> None:
         fy = self.periods()
@@ -227,7 +227,7 @@ class Calculator:
         self.calc("eps_computed", "pat × 1e7 ÷ post_issue_shares", "INR",
                   {"pat": F("pat", L), "post_issue_shares": F("post_issue_shares")},
                   lambda pat, post_issue_shares: div(pat * CR, post_issue_shares), period=L,
-                  xl=f"=pat_{L}*1E7/post_issue_shares")
+                  xl=f"=pat_{L}*10000000/post_issue_shares")
         self.calc("identity_eps", "|eps_computed − eps_diluted| ≤ ₹0.05", "INR",
                   {"eps_computed": M(metric_key("eps_computed", L)), "eps_diluted": F("eps_diluted", L)},
                   lambda eps_computed, eps_diluted: abs(eps_computed - eps_diluted), period=L, check=True,
@@ -285,13 +285,13 @@ class Calculator:
                       {"fresh_issue_amount": F("fresh_issue_amount"), "pre_issue_shares": F("pre_issue_shares")},
                       lambda fresh_issue_amount, pre_issue_shares: div((MCAP_MIN_CR - fresh_issue_amount) * CR,
                                                                        pre_issue_shares),
-                      xl="=(2000-fresh_issue_amount)*1E7/pre_issue_shares",
+                      xl="=(2000-fresh_issue_amount)*10000000/pre_issue_shares",
                       note="Fresh issue fixed in amount: post-issue mcap = pre shares × P + F.")
         else:
             self.calc("break_even_price_mcap", "P* = ₹2,000 cr ÷ post_issue_shares", "INR",
                       {"post_issue_shares": F("post_issue_shares")},
                       lambda post_issue_shares: div(MCAP_MIN_CR * CR, post_issue_shares),
-                      xl="=2000*1E7/post_issue_shares",
+                      xl="=2000*10000000/post_issue_shares",
                       note="Fresh issue fixed in shares (zero here: offer for sale only).")
         self.calc("anchor_premium_to_lower_band", "anchor_allocation_price ÷ price_band_lower − 1", "fraction",
                   {"anchor_allocation_price": F("anchor_allocation_price"), "price_band_lower": F("price_band_lower")},
@@ -394,13 +394,14 @@ class Calculator:
         self.calc("anchor_amount", "anchor_total_shares × anchor_allocation_price ÷ 1e7", "INR_crore",
                   {"anchor_total_shares": F("anchor_total_shares"), "anchor_allocation_price": F("anchor_allocation_price")},
                   lambda anchor_total_shares, anchor_allocation_price: anchor_total_shares * anchor_allocation_price / CR,
-                  xl="=anchor_total_shares*price_anchor_price/1E7")
+                  xl="=anchor_total_shares*price_anchor_price/10000000")
         self.calc("anchor_share_of_issue", "anchor_total_shares ÷ total_offer_shares", "fraction",
                   {"anchor_total_shares": F("anchor_total_shares"), "total_offer_shares": M("total_offer_shares")},
                   lambda anchor_total_shares, total_offer_shares: div(anchor_total_shares, total_offer_shares),
                   xl="=anchor_total_shares/total_offer_shares")
         rows_ref = {"rows": F("anchor_allocations")}
         for grouping in ("scheme", "fund_house"):
+            rng = "anchor_shares" if grouping == "scheme" else "anchor_house_shares"
             def shares_of(rows, grouping=grouping):
                 agg: dict[str, Decimal] = {}
                 for r in rows:
@@ -411,23 +412,29 @@ class Calculator:
             for n in (5, 10):
                 self.calc("anchor_top5_share" if n == 5 else "anchor_top10_share", f"Σ top-{n} {grouping} shares ÷ anchor total", "fraction", rows_ref,
                           lambda rows, n=n, f=shares_of: div(sum(f(rows)[:n], Decimal(0)), sum(f(rows), Decimal(0))),
-                          scenario=f"by_{grouping}")
+                          scenario=f"by_{grouping}",
+                          xl="=(" + "+".join(f"LARGE({rng},{i})" for i in range(1, n + 1)) + f")/SUM({rng})")
             self.calc("anchor_hhi", f"Σ s_i², s_i = {grouping} shares ÷ anchor total", "fraction", rows_ref,
-                      lambda rows, f=shares_of: _hhi(f(rows)), scenario=f"by_{grouping}")
+                      lambda rows, f=shares_of: _hhi(f(rows)), scenario=f"by_{grouping}",
+                      xl=f"=SUMPRODUCT(({rng}/SUM({rng}))^2)")
             self.calc("anchor_effective_investors", "1 ÷ anchor_hhi", "count",
                       {"anchor_hhi": M(metric_key("anchor_hhi", scenario=f"by_{grouping}"))},
-                      lambda anchor_hhi: div(Decimal(1), anchor_hhi), scenario=f"by_{grouping}")
+                      lambda anchor_hhi: div(Decimal(1), anchor_hhi), scenario=f"by_{grouping}",
+                      xl=f"=1/anchor_hhi_by_{grouping}")
         self.calc("anchor_domestic_institutional_share", "mutual fund + insurance shares ÷ anchor total", "fraction",
                   rows_ref, lambda rows: div(sum((Decimal(r["shares"]) for r in rows
                                                   if r["category"] in ("mutual_fund", "insurance")), Decimal(0)),
                                              sum((Decimal(r["shares"]) for r in rows), Decimal(0))),
-                  note="Category from the issuer's own sub-tables in the anchor letter.")
+                  note="Category from the issuer's own sub-tables in the anchor letter.",
+                  xl='=(SUMIF(anchor_category,"mutual_fund",anchor_shares)+SUMIF(anchor_category,"insurance",'
+                     'anchor_shares))/SUM(anchor_shares)')
         self.calc("anchor_mf_scheme_count", "count of distinct mutual-fund schemes", "count", rows_ref,
-                  lambda rows: Decimal(len({r["investor"] for r in rows if r["category"] == "mutual_fund"})))
+                  lambda rows: Decimal(len({r["investor"] for r in rows if r["category"] == "mutual_fund"})),
+                  xl='=COUNTIF(anchor_category,"mutual_fund")', note="Each anchor row is one scheme.")
         self.calc("identity_anchor_book", "Σ investor shares − anchor_total_shares = 0", "shares",
                   {"rows": F("anchor_allocations"), "anchor_total_shares": F("anchor_total_shares")},
                   lambda rows, anchor_total_shares: sum((Decimal(r["shares"]) for r in rows), Decimal(0))
-                  - anchor_total_shares, check=True)
+                  - anchor_total_shares, check=True, xl="=SUM(anchor_shares)-anchor_total_shares")
 
     def _application(self) -> None:
         upper, lot = F("price_band_upper"), F("lot_size")
@@ -436,12 +443,12 @@ class Calculator:
                              "max_bid_qty_qib": F("max_bid_qty_qib")},
                   lambda amount, upper, lot, max_bid_qty_qib: min(floor_to(div(amount * CR, upper), lot),
                                                                   floor_to(max_bid_qty_qib, lot)),
-                  xl="=MIN(FLOOR(proposed_application_amount*1E7/price_upper_band,lot_size),"
+                  xl="=MIN(FLOOR(proposed_application_amount*10000000/price_upper_band,lot_size),"
                      "FLOOR(max_bid_qty_qib,lot_size))")
         self.calc("application_value", "application_shares × price_band_upper ÷ 1e7", "INR_crore",
                   {"application_shares": M("application_shares"), "upper": upper},
                   lambda application_shares, upper: application_shares * upper / CR,
-                  xl="=application_shares*price_upper_band/1E7")
+                  xl="=application_shares*price_upper_band/10000000")
         post = F("post_issue_shares")
         self.calc("holding_cap_shares", "ceil(1% × post_issue_shares − existing_holding_shares) − 1", "shares",
                   {"post_issue_shares": post, "existing_holding_shares": F("existing_holding_shares", "AS_OF")},
@@ -489,7 +496,8 @@ class Calculator:
                                                                                   scenario=tag)),
                                         "post_issue_shares": post},
                            lambda existing_holding_shares, expected_allotment_shares, post_issue_shares:
-                           div(existing_holding_shares + expected_allotment_shares, post_issue_shares), scenario=tag)
+                           div(existing_holding_shares + expected_allotment_shares, post_issue_shares), scenario=tag,
+                           xl=f"=(existing_holding_shares+expected_allotment_shares_{tag})/post_issue_shares")
             if prov:
                 for rec in (r, r2, r3):
                     if rec.exception_status == MetricException.OK:
@@ -530,17 +538,17 @@ class Calculator:
             lk = metric_key(metric_id[rule_id], scenario=rule_id)
             self.calc("headroom_before", "limit − existing exposure", "INR_crore",
                       {"limit": M(lk), "exposure": exp_ref}, lambda limit, exposure: limit - exposure,
-                      scenario=rule_id)
+                      scenario=rule_id, xl=f"={_xn(lk)}-{exposure or 0}")
             self.calc("headroom_after_application", "limit − existing exposure − application_value", "INR_crore",
                       {"limit": M(lk), "exposure": exp_ref, "application_value": M("application_value")},
                       lambda limit, exposure, application_value: limit - exposure - application_value,
-                      scenario=rule_id)
+                      scenario=rule_id, xl=f"={_xn(lk)}-{exposure or 0}-application_value")
             for k, rec in list(self.by_key.items()):
                 if rec.metric == "expected_allotment_value" and rec.scenario:
                     self.calc("headroom_after_allotment", "limit − existing exposure − expected_allotment_value",
                               "INR_crore", {"limit": M(lk), "exposure": exp_ref, "allotment": M(k)},
                               lambda limit, exposure, allotment: limit - exposure - allotment,
-                              scenario=f"{rule_id}|{rec.scenario}")
+                              scenario=f"{rule_id}|{rec.scenario}", xl=f"={_xn(lk)}-{exposure or 0}-{_xn(k)}")
 
 
 # ------------------------------------------------------------ helpers
@@ -617,6 +625,11 @@ def write_metrics(run_dir: Path, records: list[CalculatedMetricRecord]) -> None:
 def load_metrics_jsonl(run_dir: Path) -> list[CalculatedMetricRecord]:
     with (run_dir / "metrics.jsonl").open(encoding="utf-8") as fh:
         return [CalculatedMetricRecord.model_validate_json(x) for x in fh if x.strip()]
+
+
+def _xn(key: str) -> str:
+    """Excel defined name for a metric key."""
+    return key.replace("|", "_")
 
 
 def _plain(x: Decimal) -> str:

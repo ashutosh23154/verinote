@@ -246,3 +246,24 @@ test (EQ-ML-OC-1..5). OCR reads "shall" as "shail" on that page, so the listing 
 **D41. Reviewer attestation before the UI exists (T, 19 Dec).** `./verinote attest <rule_id> --by NAME --reason
 TEXT` records a named confirmation with its evidence, appends an ATTEST event to the hash-chained audit log, and
 re-runs the policy step. The Streamlit review screen (M5) calls the same function.
+
+**D42. Scenario statuses (T, 19 Dec).** Besides the single overall status, the policy summary shows the status
+the issue would have at each allotment scenario (25×, 50×, 75×, 100× in the demo). Rules with a per-scenario
+result (1% holding; limit headroom after expected allotment) use it; every other rule keeps its status. On Tonbo
+the holding rule moves from CONDITIONAL to PASS from 25×, leaving only the stop-loss monitoring condition.
+
+**D43. IPO Working design (T, 19 Dec).** Every extracted number sits once on the Inputs sheet with extracted,
+override and effective columns; the effective cell is a defined name (`post_issue_shares`, `pat_FY2026`), and
+every metric on Working is a live formula over those names. A reviewer's override recalculates the whole workbook
+in Excel. Dates are stored as Excel serial numbers with a date format, and constants are written as 10000000, not
+1E7, so an independent formula engine can recompute the file. Parity is checked by recalculating the saved
+workbook with the `formulas` engine and comparing every formula with the Python Decimal value (tolerance 1e-6
+relative): 138/138 on Tonbo. The workbook has not yet been opened in Microsoft Excel on our machines: a teammate
+should do that before the demo.
+
+**D44. IC Note guardrail and completeness (T, 19 Dec).** The note is filled by deterministic templates from
+verified records, with an inline citation after every fact ([RHP p. 89]; [calc] for computed values). Every
+number in the prose must match a value cited in the same section; numbers that are legitimately there without a
+field (policy thresholds from the brief, unit definitions, counts, verbatim quotes) are declared per paragraph,
+not globally. Completeness = populated sections ÷ the 21 sections that are not committee-only; the
+Recommendation and sign-off sections are always blank and reported separately. Tonbo: 21/21, 0 guardrail flags.
