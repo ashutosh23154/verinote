@@ -1,7 +1,7 @@
 """VeriNote command line. Usage: ./verinote <command> [--case tonbo]
 
-Commands available so far: ingest, parse (incl. RHP extraction), reconcile, run (all of them in order). Later milestones add extract, calc, policy,
-generate and eval; `run` will chain all of them.
+Commands: ingest, parse (incl. RHP extraction), reconcile, calc, policy, run (all of these in order), eval,
+attest <rule_id> --by NAME --reason TEXT (reviewer confirmation of a qualitative policy condition).
 """
 
 from __future__ import annotations
@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import sys
 import time
+from decimal import Decimal
 
 from .ingest import ingest
 from .paths import RUNS_DIR
@@ -61,6 +62,73 @@ def _reconcile(case: str) -> None:
           f"{len(rec.exceptions)} exceptions, {crit} blocking, in {time.perf_counter() - t:.1f}s")
 
 
+def _calc(case: str) -> None:
+    from .calculate import Calculator, write_metrics
+    from .reconcile import load_all_values
+
+    t = time.perf_counter()
+    run_dir = RUNS_DIR / case
+    recs = Calculator(load_all_values(run_dir)).run()
+    write_metrics(run_dir, recs)
+    by: dict[str, int] = {}
+    for r in recs:
+        by[r.exception_status.value] = by.get(r.exception_status.value, 0) + 1
+    checks = [r for r in recs if r.inputs.get("_check")]
+    failed = [r.metric for r in checks if r.result is not None and abs(r.result) > Decimal("0.05")]
+    print(f"calc: {len(recs)} metric values ({', '.join(f'{v} {k}' for k, v in sorted(by.items()))}); "
+          f"{len(checks)} identity checks, {len(failed)} failed{': ' + ', '.join(failed) if failed else ''}; "
+          f"in {time.perf_counter() - t:.2f}s")
+
+
+def _policy(case: str) -> None:
+    import json
+
+    from .calculate import load_metrics_jsonl
+    from .policy import PolicyEngine, load_attestations, overall_status, write_policy
+    from .reconcile import load_all_values
+
+    run_dir = RUNS_DIR / case
+    clauses = run_dir / "policy_clauses.json"
+    tests = PolicyEngine(load_all_values(run_dir), load_metrics_jsonl(run_dir), attestations=load_attestations(run_dir),
+                         clause_text=json.loads(clauses.read_text(encoding="utf-8")) if clauses.exists() else {}).run()
+    summary = overall_status(tests)
+    write_policy(run_dir, tests, summary)
+    c = summary["counts"]
+    print(f"policy: {len(tests)} tests ({c['PASS']} pass, {c['FAIL']} fail, {c['CONDITIONAL']} conditional, "
+          f"{c['MANUAL_REVIEW']} manual review; attestations {summary['attestations']['given']} given, "
+          f"{summary['attestations']['pending']} pending)")
+    print(f"  overall: {summary['overall']} (if unblocked: {summary['status_if_unblocked']})")
+    for r in summary["reasons"]:
+        print(f"  - {r}")
+
+
+def _attest(case: str, rule_id: str, by: str, reason: str) -> int:
+    import json
+    from datetime import UTC, datetime
+
+    from .audit import AuditLog
+    from .catalogue import load_policy
+
+    valid = {a["rule_id"] for p in load_policy()["profiles"].values() for a in p.get("attestations", [])}
+    if rule_id not in valid:
+        print(f"attest: unknown attestation '{rule_id}'. Valid: {', '.join(sorted(valid))}")
+        return 2
+    if not by or not reason:
+        print("attest: --by and --reason are required (who confirms, and on what evidence)")
+        return 2
+    run_dir = RUNS_DIR / case
+    path = run_dir / "attestations.json"
+    data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    before = data.get(rule_id)
+    data[rule_id] = {"by": by, "at": datetime.now(UTC).isoformat(), "note": reason}
+    path.write_text(json.dumps(data, indent=1), encoding="utf-8")
+    AuditLog(run_dir / "audit.jsonl").append(by, "ATTEST", target=f"policy:{rule_id}", before_value=before,
+                                            after_value=data[rule_id], reason=reason)
+    print(f"attest: {rule_id} confirmed by {by}; audit event appended")
+    _policy(case)
+    return 0
+
+
 def _eval(case: str) -> None:
     """Score against the local answer key (gitignored); writes runs/<case>/eval_fields.json, prints totals only."""
     import json
@@ -78,12 +146,27 @@ def _eval(case: str) -> None:
         if isinstance(v, dict):
             print(f"  {k:24s} {v['correct']}/{v['n']} = {v['pct']}%")
     print(f"  citation coverage        {res['summary']['citation_coverage_pct']}%")
+    if (RUNS_DIR / case / "metrics.jsonl").exists():
+        from .calculate import load_metrics_jsonl
+        from .evaluate import evaluate_metrics
+
+        mres = evaluate_metrics(load_metrics_jsonl(RUNS_DIR / case))
+        (RUNS_DIR / case / "eval_metrics.json").write_text(json.dumps(mres, indent=1, default=str), encoding="utf-8")
+        m, a = mres["metrics"], mres["abstain"]
+        print(f"  metrics (hand-checked)   {m['correct']}/{m['n']} exact to 1e-6; unsourced inputs flagged "
+              f"{a['correct']}/{a['n']}")
+        for r in mres["rows"]:
+            if not r["ok"]:
+                print(f"    MISMATCH {r['metric']} [{r['basis']}]: {r['detail']}")
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="verinote", description=__doc__.splitlines()[0])
-    ap.add_argument("command", choices=["ingest", "parse", "reconcile", "eval", "run"])
+    ap.add_argument("command", choices=["ingest", "parse", "reconcile", "calc", "policy", "eval", "attest", "run"])
+    ap.add_argument("rule_id", nargs="?", help="for attest: the attestation rule id")
     ap.add_argument("--case", default="tonbo")
+    ap.add_argument("--by", help="for attest: reviewer name")
+    ap.add_argument("--reason", help="for attest: evidence / reason")
     args = ap.parse_args(argv)
     if args.command in ("ingest", "run"):
         _ingest(args.case)
@@ -91,8 +174,14 @@ def main(argv: list[str] | None = None) -> int:
         _parse(args.case)
     if args.command in ("reconcile", "run"):
         _reconcile(args.case)
+    if args.command in ("calc", "run"):
+        _calc(args.case)
+    if args.command in ("policy", "run"):
+        _policy(args.case)
     if args.command == "eval":
         _eval(args.case)
+    if args.command == "attest":
+        return _attest(args.case, args.rule_id or "", args.by or "", args.reason or "")
     return 0
 
 

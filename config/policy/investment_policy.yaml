@@ -35,7 +35,8 @@ clauses:
   EQ-ML-OC-1:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other conditions", bullet: 1, printed_page: 40, locate: "track record"}
   EQ-ML-OC-2:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other conditions", bullet: 2, printed_page: 40, locate: "legal cases"}
   EQ-ML-OC-3:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other conditions", bullet: 3, printed_page: 40, locate: "defaulted"}
-  EQ-ML-OC-4:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other conditions", bullet: 4, printed_page: 40, locate: "shall be listed"}
+  EQ-ML-OC-4:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other conditions", bullet: 4, printed_page: 40, locate: "be listed on any registered"}
+  EQ-ML-OC-5:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other conditions", bullet: 5, printed_page: 40, locate: "conflict of interest"}
   EQ-REG-ENTITY:    {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Overall Limit – Regulatory Limit", bullet: 1, printed_page: 39, locate: "in any entity individually"}
   EQ-REG-AGG:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Overall Limit – Regulatory Limit", bullet: 2, printed_page: 39, locate: "aggregate equity investments"}
   EQ-REG-INVESTEE:  {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Limits in terms of investee's capital", printed_page: 39}
@@ -159,13 +160,13 @@ profiles:
       - {rule_id: policy_version_confirmed, rule: "Policy extract is the current approved version", clause: null}
       - {rule_id: track_record, rule: "Good track record of at least {track_record_years} years", clause: EQ-ML-OC-1,
          evidence_fields: [incorporation_date]}
-      - {rule_id: no_material_litigation, rule: "No material legal cases (economic offences or civil)", clause: EQ-ML-OC-1,
+      - {rule_id: no_material_litigation, rule: "No material legal cases (economic offences or civil)", clause: EQ-ML-OC-2,
          evidence_fields: [outstanding_litigation_summary]}
       - {rule_id: no_default, rule: "No default on obligations in the {no_default_years} years before listing",
-         clause: EQ-ML-OC-1, evidence_fields: [wilful_defaulter_statement, credit_rating_long_term]}
+         clause: EQ-ML-OC-3, evidence_fields: [wilful_defaulter_statement, credit_rating_long_term]}
       - {rule_id: listed_registered_exchange, rule: "Shares to be listed on a registered Indian stock exchange",
-         clause: EQ-ML-OC-2, evidence_fields: [listing_exchanges]}
-      - {rule_id: no_conflict_of_interest, rule: "No conflict of interest with the bank", clause: EQ-ML-OC-3}
+         clause: EQ-ML-OC-4, evidence_fields: [listing_exchanges]}
+      - {rule_id: no_conflict_of_interest, rule: "No conflict of interest with the bank", clause: EQ-ML-OC-5}
       - {rule_id: sast_not_triggered, rule: "Investment does not attract SEBI takeover regulations", clause: EQ-GEN-SAST}
       - {rule_id: br_act_19_2, rule: "Within Section 19(2) Banking Regulation Act and RBI limits", clause: EQ-GEN-BR19}
       - {rule_id: rbi_defaulter_list, rule: "Issuer not on RBI defaulter list", clause: null,

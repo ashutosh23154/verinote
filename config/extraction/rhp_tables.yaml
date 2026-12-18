@@ -30,6 +30,7 @@ tables:
       equity_share_capital: "-?equity share capital"
       total_equity: "total equity$"
       total_assets: "total assets$"
+      total_liabilities: "total liabilities$"
       _long_term_borrowings: "-?long term borrowings"
       _short_term_borrowings: "-?short term borrowings"
     derived:

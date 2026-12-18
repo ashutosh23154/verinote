@@ -286,6 +286,12 @@ def write_reconciled(run_dir: Path, resolved: list[ExtractedFieldRecord], supple
             fh.write(json.dumps(e.model_dump(mode="json"), ensure_ascii=False) + "\n")
 
 
-def load_fields_jsonl(run_dir: Path) -> list[ExtractedFieldRecord]:
-    with (run_dir / "fields.jsonl").open(encoding="utf-8") as fh:
+def load_fields_jsonl(run_dir: Path, name: str = "fields.jsonl") -> list[ExtractedFieldRecord]:
+    with (run_dir / name).open(encoding="utf-8") as fh:
         return [ExtractedFieldRecord.model_validate_json(x) for x in fh if x.strip()]
+
+
+def load_all_values(run_dir: Path) -> list[ExtractedFieldRecord]:
+    """Catalogue fields plus supplementary helper values (e.g. total liabilities for identity checks)."""
+    extra = load_fields_jsonl(run_dir, "supplementary.jsonl") if (run_dir / "supplementary.jsonl").exists() else []
+    return load_fields_jsonl(run_dir) + extra

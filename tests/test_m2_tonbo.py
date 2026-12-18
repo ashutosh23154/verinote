@@ -88,3 +88,65 @@ def test_missing_is_flagged_never_invented(tonbo_reconciled):
         assert r.value is None and r.validation_status == ValidationStatus.MISSING
     subjects = {e.subject for e in rc["exceptions"] if e.category == ExceptionCategory.MISSING_FIELD}
     assert "nav_per_share[FY2025]" in subjects
+
+
+# ---------------------------------------------------------------- M3 on Tonbo (public metrics only)
+
+
+@pytest.fixture(scope="module")
+def tonbo_calc(tonbo_reconciled):
+    from verinote.calculate import Calculator, metric_key
+    from verinote.policy import PolicyEngine, overall_status
+
+    values = tonbo_reconciled["resolved"] + tonbo_reconciled["supplementary"]
+    metrics = Calculator(values).run()
+    tests = PolicyEngine(values, metrics).run()
+    return {"m": {metric_key(x.metric, x.period, x.price_basis, x.scenario): x for x in metrics},
+            "t": {t.rule_id: t for t in tests}, "summary": overall_status(tests)}
+
+
+@pytest.mark.parametrize("key,expected", [
+    ("market_cap_post|lower_band", "3809.25965"),
+    ("market_cap_post|upper_band", "4009.747"),
+    ("issue_size|upper_band", "852.09222"),
+    ("issue_size|lower_band", "809.483059"),
+    ("anchor_amount", "255.36091"),
+    ("break_even_price_mcap", None),
+])
+def test_tonbo_offer_metrics(tonbo_calc, key, expected):
+    m = tonbo_calc["m"][key]
+    assert m.exception_status.value == "OK"
+    if expected:
+        assert m.result == Decimal(expected)
+
+
+def test_tonbo_valuation_matches_price_band_ad(tonbo_calc):
+    m = tonbo_calc["m"]
+    assert m["pe|FY2026|lower_band"].result.quantize(Decimal("0.01")) == Decimal("74.89")
+    assert m["pe|FY2026|upper_band"].result.quantize(Decimal("0.01")) == Decimal("78.83")
+    assert m["ronw_computed|FY2026"].result.quantize(Decimal("0.0001")) == Decimal("0.0975")  # RHP 9.75%
+
+
+def test_tonbo_identities_hold(tonbo_calc):
+    checks = [x for x in tonbo_calc["m"].values() if x.inputs.get("_check")]
+    assert len(checks) >= 6
+    assert all(x.result is not None and abs(x.result) <= Decimal("0.05") for x in checks)
+
+
+def test_tonbo_free_float_and_public_rules(tonbo_calc):
+    m, t = tonbo_calc["m"], tonbo_calc["t"]
+    assert m["free_float_primary"].result.quantize(Decimal("0.0001")) == Decimal("0.2125")
+    assert m["free_float_conservative"].result.quantize(Decimal("0.0001")) == Decimal("0.1488")
+    assert m["money_blocked_days"].result == 2
+    for rule in ("rating_min", "mcap_min", "profitability", "free_float_min"):
+        assert t[rule].status.value == "PASS", rule
+        assert "p. 40" in t[rule].policy_clause
+    assert t["stop_loss"].status.value == "CONDITIONAL"
+    assert "bank-loan rating" in t["rating_min"].reviewer_note
+    assert "loss" in t["profitability"].reviewer_note  # stub-quarter loss surfaced
+
+
+def test_tonbo_overall_blocked_until_reviewer(tonbo_calc):
+    s = tonbo_calc["summary"]
+    assert s["overall"] == "BLOCKED_MANUAL_REVIEW"
+    assert any("attestation" in r for r in s["reasons"])

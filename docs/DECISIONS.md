@@ -219,3 +219,30 @@ Caveats we state with the number: the key and the extractor were produced by the
 risk, D30), and extraction was developed on this same document, so the score is a development-set score until a
 human spot-check and a second IPO are run. One key row (locked-in shares) was corrected during M2 when building the
 derivation surfaced the AIF lock-in exemption; the change is logged in the key's note column.
+
+**D37. Valuation conventions in the metric registry (T, 19 Dec).** Valuation uses the latest *full* financial year
+(FY2026), never the stub quarter: P/E on reported diluted EPS (issuer basis, matches the price-band ad) with the
+PAT ÷ post-issue-shares basis shown beside it; EV = market cap + borrowings − cash − fresh-issue proceeds, balance
+sheet at 31 Mar 2026; P/B on total equity plus fresh-issue proceeds only. Stub-period growth is NON_COMPARABLE;
+stub RoNW is shown not annualised. CAGR is NEG_DENOM when the base year is a loss.
+
+**D38. How the policy engine treats uncertain inputs (T, 19 Dec).** A rule computed from an unapproved input
+(sample-derived internal figure, reviewer estimate) keeps its computed status so the reviewer sees the arithmetic,
+but carries input flags, and the overall status is BLOCKED_MANUAL_REVIEW until those inputs are approved. A rule
+whose internal threshold is not configured is MANUAL_REVIEW. The output always shows the status the issue would
+have once unblocked, separately, so the committee sees both.
+
+**D39. Holding and stop-loss rules (T, 19 Dec).** The 1% holding rule is tested on full allotment of the bid (the
+worst case); if that breaches, the status is CONDITIONAL with the oversubscription level above which the holding
+stays under 1%, plus the result per scenario. The 5% stop-loss is a post-purchase monitoring rule, so it is always
+CONDITIONAL before allotment, with trigger prices at the lower band, upper band and anchor price. Consequence:
+an issue can reach CONDITIONAL at best, never ALL_CHECKS_PASS, before allotment. We think that is the honest reading.
+
+**D40. "Other conditions" clause mapping corrected (T, 19 Dec).** The extract's "Other conditions" row has five
+bullets: track record, legal cases, default, listing, conflict of interest. Attestations now cite the bullet they
+test (EQ-ML-OC-1..5). OCR reads "shall" as "shail" on that page, so the listing clause is located by the phrase
+"be listed on any registered".
+
+**D41. Reviewer attestation before the UI exists (T, 19 Dec).** `./verinote attest <rule_id> --by NAME --reason
+TEXT` records a named confirmation with its evidence, appends an ATTEST event to the hash-chained audit log, and
+re-runs the policy step. The Streamlit review screen (M5) calls the same function.

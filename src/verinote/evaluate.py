@@ -163,3 +163,67 @@ def evaluate_fields(fields: list[ExtractedFieldRecord], key_path: Path = KEY_PAT
                                        / max(1, sum(1 for f in fields if f.value is not None)), 1),
     }
     return {"summary": summary, "rows": rows_out}
+
+
+def _metric_candidates(metric: str, basis: str | None) -> list[str]:
+    """Answer-key (metric, basis_or_scenario) → possible registry keys, most specific first."""
+    from .calculate import metric_key
+
+    b = basis or ""
+    out = []
+    if metric == "stop_loss_price" and b.startswith("loss_per_share_at_"):
+        return [metric_key("stop_loss_per_share", None, b.replace("loss_per_share_at_", ""))]
+    if b.startswith("oversubscription_"):
+        return [metric_key(metric, scenario=f"oversub_{b.split('_')[1]}")]
+    if b in ("lower_band", "upper_band", "anchor_price"):
+        out += [metric_key(metric, None, b), metric_key(metric, "FY2026", b)]
+    if re.match(r"^(FY\d{4}|STUB_)", b):
+        out.append(metric_key(metric, b))
+    if b.startswith("internal_") or b == "internal":
+        rid = {"limit_regulatory_aggregate_equity": "regulatory_aggregate_equity",
+               "limit_regulatory_single_entity": "regulatory_single_entity",
+               "limit_internal_single_ipo": "internal_limit_single_ipo",
+               "limit_internal_total_ipo": "internal_limit_total_ipo"}.get(metric)
+        if rid:
+            out.append(metric_key(metric, scenario=rid))
+        if b.startswith("internal_"):
+            out.append(metric_key(metric, scenario=b.replace("internal_", "internal_limit_")))
+    out.append(metric)
+    return out
+
+
+def evaluate_metrics(metrics: list[Any], key_path: Path = KEY_PATH) -> dict[str, Any]:
+    """Numerical accuracy: every computed metric the key checks by hand, at full precision (no display rounding)."""
+    import openpyxl
+
+    from .calculate import metric_key
+
+    by = {metric_key(m.metric, m.period, m.price_basis, m.scenario): m for m in metrics}
+    ws = openpyxl.load_workbook(key_path, read_only=True)["metrics"]
+    rows = list(ws.iter_rows(values_only=True))
+    hdr = rows[0]
+    out = []
+    for raw in rows[1:]:
+        k = dict(zip(hdr, raw))
+        if not k.get("metric"):
+            continue
+        cands = _metric_candidates(k["metric"], k.get("basis_or_scenario"))
+        ours = next((by[c] for c in cands if c in by), None)
+        if k.get("verdict") == "NOT_IN_SOURCE":
+            ok = ours is None or ours.result is None or ours.exception_status.value != "OK"
+            out.append({"metric": k["metric"], "basis": k.get("basis_or_scenario"), "kind": "abstain", "ok": ok,
+                        "detail": "flagged, not presented as verified" if ok else "presented as verified"})
+            continue
+        hv = _num(k.get("hand_value"))
+        if ours is None or ours.result is None or hv is None:
+            out.append({"metric": k["metric"], "basis": k.get("basis_or_scenario"), "kind": "value", "ok": False,
+                        "detail": f"not computed (tried {cands})"})
+            continue
+        diff = abs(ours.result - hv)
+        ok = diff <= Decimal("0.00001") or diff <= abs(hv) * Decimal("0.000001")
+        out.append({"metric": k["metric"], "basis": k.get("basis_or_scenario"), "kind": "value", "ok": ok,
+                    "detail": f"diff {diff:.2E}", "internal": ours.exception_status.value == "PROVISIONAL"})
+    vals = [r for r in out if r["kind"] == "value"]
+    return {"label": LABEL, "metrics": {"n": len(vals), "correct": sum(r["ok"] for r in vals)},
+            "abstain": {"n": len(out) - len(vals), "correct": sum(r["ok"] for r in out if r["kind"] == "abstain")},
+            "rows": out}
