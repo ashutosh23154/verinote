@@ -1,0 +1,1064 @@
+# VeriNote field catalogue (v0.1)
+#
+# One entry per field VeriNote extracts or accepts as an approved input. Built from the brief's data dictionary,
+# the governance Data Document (sections 4.1-4.5) and the field list of the sample IPO Working / IC Note.
+# Contains NO values: values come from documents at run time, and the answer key lives in data/local/.
+#
+# Keys
+#   group        issuer | issue | offer_structure | shareholding | financials | ratios | valuation_inputs |
+#                peers | anchor | market | rating | risk | legal | internal
+#   dtype        text | int | decimal | date | list | table
+#   unit         canonical unit after normalisation (raw value and caption unit are always kept):
+#                INR_crore (money), INR (per share or absolute rupees where stated), shares, percent, count, days
+#   periods      offer           -> one value for the issue
+#                restated        -> every period column in the restated summary tables (e.g. 3 FYs + stub)
+#                as_of           -> a dated snapshot value
+#   criticality  critical fields block the overall conclusion when missing
+#   profiles     mainboard / sme (issue-profile config switches fields on or off)
+#   sources      ordered by the source hierarchy (tier 1 = RHP ... 6 = previous notes, never used as evidence).
+#                section = RHP section key from the section map (built from the table of contents)
+#   sample_ref   where the sample output holds this field: used ONLY to pre-fill the local answer-key template
+#                for human verification; never read as evidence
+#   ic_sections  IC note sections that use the field
+
+version: "0.1"
+
+fields:
+  # ------------------------------------------------------------------ issuer
+  - field_name: issuer_name
+    group: issuer
+    dtype: text
+    periods: offer
+    criticality: critical
+    profiles: [mainboard, sme]
+    sources:
+      - {tier: 1, doc_type: rhp, section: cover}
+      - {tier: 2, doc_type: exchange_filing}
+      - {tier: 3, doc_type: anchor_filing}
+    sample_ref: {xlsx: "IPO Summary!B2"}
+    ic_sections: [header, executive_summary]
+
+  - field_name: nse_symbol
+    group: issuer
+    dtype: text
+    periods: offer
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 2, doc_type: exchange_filing}]
+    sample_ref: {xlsx: "IPO Summary!B3"}
+    ic_sections: [executive_summary]
+
+  - field_name: cin
+    group: issuer
+    dtype: text
+    periods: offer
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: cover}, {tier: 3, doc_type: anchor_filing}]
+    ic_sections: [annexure]
+
+  - field_name: incorporation_date
+    group: issuer
+    dtype: date
+    periods: offer
+    criticality: critical   # policy: minimum track record (period set in the local internal policy file)
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: history_corporate_matters}, {tier: 1, doc_type: rhp, section: cover}]
+    ic_sections: [executive_summary, compliance]
+
+  - field_name: sector
+    group: issuer
+    dtype: text
+    periods: offer
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: our_business}]
+    ic_sections: [executive_summary, company_profile]
+
+  - field_name: business_description
+    group: issuer
+    dtype: text
+    periods: offer
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: our_business}]
+    ic_sections: [executive_summary, company_profile]
+
+  - field_name: registered_office
+    group: issuer
+    dtype: text
+    periods: offer
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: cover}]
+    ic_sections: [executive_summary]
+
+  - field_name: promoters
+    group: issuer
+    dtype: list
+    periods: offer
+    criticality: critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: our_promoters}, {tier: 1, doc_type: rhp, section: cover}]
+    ic_sections: [executive_summary, promoter_background]
+
+  - field_name: directors
+    group: issuer
+    dtype: table      # name, designation (executive / independent / nominee), since
+    periods: offer
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: our_management}]
+    ic_sections: [promoter_background, annexure]
+
+  - field_name: competitive_strengths
+    group: issuer
+    dtype: list
+    periods: offer
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: our_business}]
+    ic_sections: [strengths]
+
+  - field_name: business_strategies
+    group: issuer
+    dtype: list
+    periods: offer
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: our_business}]
+    ic_sections: [strengths]
+
+  - field_name: industry_outlook
+    group: issuer
+    dtype: text
+    periods: offer
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: industry_overview}]
+    ic_sections: [company_profile]
+
+  # ------------------------------------------------------------------ issue
+  - field_name: issue_type
+    group: issue
+    dtype: text       # FRESH | OFS | FRESH_AND_OFS; read from the offer structure, never hard-coded
+    periods: offer
+    criticality: critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: the_offer}, {tier: 2, doc_type: exchange_filing}]
+    ic_sections: [executive_summary, issue_details]
+
+  - field_name: fresh_issue_shares
+    group: issue
+    dtype: int
+    unit: shares
+    periods: offer
+    criticality: critical   # zero for a pure OFS (status NOT_APPLICABLE with value 0)
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: the_offer}, {tier: 2, doc_type: exchange_filing}]
+    ic_sections: [issue_details]
+
+  - field_name: fresh_issue_amount
+    group: issue
+    dtype: decimal
+    unit: INR_crore
+    periods: offer
+    criticality: non_critical   # RHP usually shows ₹[●]; computed at each price point instead
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: the_offer}, {tier: 2, doc_type: price_band_ad}]
+    ic_sections: [issue_details, objects]
+
+  - field_name: ofs_shares
+    group: issue
+    dtype: int
+    unit: shares
+    periods: offer
+    criticality: critical
+    profiles: [mainboard, sme]
+    sources:
+      - {tier: 1, doc_type: rhp, section: the_offer}
+      - {tier: 2, doc_type: exchange_filing}
+      - {tier: 2, doc_type: price_band_ad}
+    sample_ref: {xlsx: "IPO Summary!C7"}
+    ic_sections: [issue_details]
+
+  - field_name: selling_shareholders
+    group: issue
+    dtype: table      # name, type (promoter / investor), shares offered, weighted avg cost of acquisition
+    periods: offer
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: the_offer}, {tier: 2, doc_type: price_band_ad}]
+    ic_sections: [issue_details]
+
+  - field_name: face_value
+    group: issue
+    dtype: decimal
+    unit: INR
+    periods: offer
+    criticality: critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: cover}, {tier: 2, doc_type: exchange_filing}]
+    sample_ref: {xlsx: "IPO Summary!B23"}
+    ic_sections: [issue_details]
+
+  - field_name: price_band_lower
+    group: issue
+    dtype: decimal
+    unit: INR
+    periods: offer
+    criticality: critical   # RHP prints ₹[●]; filled from exchange page and price-band ad
+    profiles: [mainboard, sme]
+    sources: [{tier: 2, doc_type: exchange_filing}, {tier: 2, doc_type: price_band_ad}]
+    sample_ref: {xlsx: "IPO Summary!B18"}
+    ic_sections: [issue_details, valuation]
+
+  - field_name: price_band_upper
+    group: issue
+    dtype: decimal
+    unit: INR
+    periods: offer
+    criticality: critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 2, doc_type: exchange_filing}, {tier: 2, doc_type: price_band_ad}]
+    sample_ref: {xlsx: "IPO Summary!B19"}
+    ic_sections: [issue_details, valuation]
+
+  - field_name: employee_discount
+    group: issue
+    dtype: decimal
+    unit: INR
+    periods: offer
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 2, doc_type: exchange_filing}, {tier: 2, doc_type: price_band_ad}]
+    sample_ref: {xlsx: "IPO Summary!E19"}
+    ic_sections: [issue_details]
+
+  - field_name: lot_size
+    group: issue
+    dtype: int
+    unit: shares
+    periods: offer
+    criticality: critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 2, doc_type: exchange_filing}, {tier: 2, doc_type: price_band_ad}]
+    sample_ref: {xlsx: "IPO Summary!B24"}
+    ic_sections: [issue_details]
+
+  - field_name: anchor_bid_date
+    group: issue
+    dtype: date
+    periods: offer
+    criticality: non_critical
+    profiles: [mainboard]
+    sources: [{tier: 2, doc_type: price_band_ad}, {tier: 3, doc_type: anchor_filing}]
+    ic_sections: [issue_details]
+
+  - field_name: issue_open_date
+    group: issue
+    dtype: date
+    periods: offer
+    criticality: critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 2, doc_type: exchange_filing}, {tier: 2, doc_type: price_band_ad}]
+    sample_ref: {xlsx: "IPO Summary!B10"}
+    ic_sections: [issue_details]
+
+  - field_name: issue_close_date
+    group: issue
+    dtype: date
+    periods: offer
+    criticality: critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 2, doc_type: exchange_filing}, {tier: 2, doc_type: price_band_ad}]
+    sample_ref: {xlsx: "IPO Summary!B11"}
+    ic_sections: [issue_details]
+
+  - field_name: allotment_date
+    group: issue
+    dtype: date
+    periods: offer
+    criticality: non_critical   # indicative timetable; drives money-blocked days
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: terms_of_offer}]
+    sample_ref: {xlsx: "IPO Summary!B12"}
+    ic_sections: [proposal]
+
+  - field_name: listing_date
+    group: issue
+    dtype: date
+    periods: offer
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: terms_of_offer}]
+    sample_ref: {xlsx: "IPO Summary!B13"}
+    ic_sections: [proposal]
+
+  - field_name: listing_exchanges
+    group: issue
+    dtype: list
+    periods: offer
+    criticality: critical   # policy: shares must list on a registered Indian exchange
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: cover}, {tier: 2, doc_type: price_band_ad}]
+    ic_sections: [issue_details, compliance]
+
+  - field_name: lead_managers
+    group: issue
+    dtype: list
+    periods: offer
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: general_information}, {tier: 2, doc_type: exchange_filing}]
+    ic_sections: [issue_details]
+
+  - field_name: registrar
+    group: issue
+    dtype: text
+    periods: offer
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: general_information}, {tier: 2, doc_type: exchange_filing}]
+    ic_sections: [issue_details]
+
+  - field_name: objects_of_issue
+    group: issue
+    dtype: table      # purpose, amount (INR crore)
+    periods: offer
+    criticality: critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: objects}]
+    ic_sections: [executive_summary, objects]
+
+  - field_name: market_maker
+    group: issue
+    dtype: text
+    periods: offer
+    criticality: critical
+    profiles: [sme]
+    sources: [{tier: 1, doc_type: rhp, section: general_information}]
+    ic_sections: [issue_details]
+
+  # ------------------------------------------------------------------ offer structure (category reservation)
+  - field_name: reservation_pct_qib
+    group: offer_structure
+    dtype: decimal
+    unit: percent
+    periods: offer
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: offer_structure}, {tier: 2, doc_type: price_band_ad}]
+    ic_sections: [issue_details]
+
+  - field_name: reservation_pct_nib
+    group: offer_structure
+    dtype: decimal
+    unit: percent
+    periods: offer
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: offer_structure}, {tier: 2, doc_type: price_band_ad}]
+    ic_sections: [issue_details]
+
+  - field_name: reservation_pct_retail
+    group: offer_structure
+    dtype: decimal
+    unit: percent
+    periods: offer
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: offer_structure}, {tier: 2, doc_type: price_band_ad}]
+    ic_sections: [issue_details]
+
+  - field_name: shares_anchor
+    group: offer_structure
+    dtype: int
+    unit: shares
+    periods: offer
+    criticality: critical
+    profiles: [mainboard]
+    sources: [{tier: 2, doc_type: exchange_filing}, {tier: 3, doc_type: anchor_filing}]
+    sample_ref: {xlsx: "IPO Summary!B31"}
+    ic_sections: [proposal, anchor_assessment]
+
+  - field_name: shares_qib_net
+    group: offer_structure
+    dtype: int
+    unit: shares
+    periods: offer
+    criticality: critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 2, doc_type: exchange_filing}]
+    sample_ref: {xlsx: "IPO Summary!B30"}
+    ic_sections: [proposal]
+
+  - field_name: shares_nib_above_10l
+    group: offer_structure
+    dtype: int
+    unit: shares
+    periods: offer
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 2, doc_type: exchange_filing}]
+    sample_ref: {xlsx: "IPO Summary!B33"}
+    ic_sections: [issue_details]
+
+  - field_name: shares_nib_2l_to_10l
+    group: offer_structure
+    dtype: int
+    unit: shares
+    periods: offer
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 2, doc_type: exchange_filing}]
+    sample_ref: {xlsx: "IPO Summary!B34"}
+    ic_sections: [issue_details]
+
+  - field_name: shares_retail
+    group: offer_structure
+    dtype: int
+    unit: shares
+    periods: offer
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 2, doc_type: exchange_filing}]
+    sample_ref: {xlsx: "IPO Summary!B35"}
+    ic_sections: [issue_details]
+
+  - field_name: shares_employee_reservation
+    group: offer_structure
+    dtype: int
+    unit: shares
+    periods: offer
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: the_offer}, {tier: 2, doc_type: exchange_filing}]
+    sample_ref: {xlsx: "IPO Summary!B36"}
+    ic_sections: [issue_details]
+
+  - field_name: shares_shareholder_reservation
+    group: offer_structure
+    dtype: int
+    unit: shares
+    periods: offer
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: the_offer}]
+    sample_ref: {xlsx: "IPO Summary!B37"}
+    ic_sections: [issue_details]
+
+  - field_name: max_bid_qty_qib
+    group: offer_structure
+    dtype: int
+    unit: shares
+    periods: offer
+    criticality: critical   # caps the bank's application
+    profiles: [mainboard, sme]
+    sources: [{tier: 2, doc_type: exchange_filing}]
+    ic_sections: [proposal]
+
+  - field_name: max_bid_value_qib
+    group: offer_structure
+    dtype: decimal
+    unit: INR_crore
+    periods: offer
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 2, doc_type: exchange_filing}]
+    sample_ref: {xlsx: "IPO Summary!L17"}
+    ic_sections: [proposal]
+
+  # ------------------------------------------------------------------ shareholding
+  - field_name: pre_issue_shares
+    group: shareholding
+    dtype: int
+    unit: shares
+    periods: offer
+    criticality: critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: capital_structure}, {tier: 2, doc_type: price_band_ad}]
+    sample_ref: {xlsx: "IPO Summary!B39"}
+    ic_sections: [issue_details, valuation, compliance]
+
+  - field_name: post_issue_shares
+    group: shareholding
+    dtype: int
+    unit: shares
+    periods: offer
+    criticality: critical   # derived = pre_issue_shares + fresh_issue_shares; corroborated where printed
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: capital_structure}, {tier: 2, doc_type: price_band_ad}]
+    ic_sections: [valuation, compliance]
+
+  - field_name: promoter_shares_pre
+    group: shareholding
+    dtype: int
+    unit: shares
+    periods: offer
+    criticality: critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: capital_structure}]
+    sample_ref: {xlsx: "IPO Summary!B63"}
+    ic_sections: [annexure, compliance]
+
+  - field_name: promoter_shares_post
+    group: shareholding
+    dtype: int
+    unit: shares
+    periods: offer
+    criticality: critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: capital_structure}]
+    sample_ref: {xlsx: "IPO Summary!B64"}
+    ic_sections: [annexure, compliance]
+
+  - field_name: locked_in_shares_post
+    group: shareholding
+    dtype: int
+    unit: shares
+    periods: offer
+    criticality: non_critical   # needed for the policy free-float definition (excludes lock-in shares)
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: capital_structure}]
+    ic_sections: [compliance]
+
+  # ------------------------------------------------------------------ restated financials (consolidated preferred)
+  - field_name: revenue_from_operations
+    group: financials
+    dtype: decimal
+    unit: INR_crore
+    periods: restated
+    criticality: critical
+    profiles: [mainboard, sme]
+    sources:
+      - {tier: 1, doc_type: rhp, section: summary_financials}
+      - {tier: 1, doc_type: rhp, section: restated_financials}
+    sample_ref: {docx_table: {header: "Particulars", row: "Revenue"}}
+    ic_sections: [financial_analysis, annexure]
+
+  - field_name: other_income
+    group: financials
+    dtype: decimal
+    unit: INR_crore
+    periods: restated
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: summary_financials}]
+    ic_sections: [financial_analysis]
+
+  - field_name: total_income
+    group: financials
+    dtype: decimal
+    unit: INR_crore
+    periods: restated
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: summary_financials}]
+    ic_sections: [financial_analysis]
+
+  - field_name: finance_costs
+    group: financials
+    dtype: decimal
+    unit: INR_crore
+    periods: restated
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: summary_financials}]
+    ic_sections: [financial_analysis]
+
+  - field_name: depreciation_amortisation
+    group: financials
+    dtype: decimal
+    unit: INR_crore
+    periods: restated
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: summary_financials}]
+    ic_sections: [financial_analysis]
+
+  - field_name: profit_before_tax
+    group: financials
+    dtype: decimal
+    unit: INR_crore
+    periods: restated
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: summary_financials}]
+    ic_sections: [financial_analysis]
+
+  - field_name: pat
+    group: financials
+    dtype: decimal
+    unit: INR_crore
+    periods: restated
+    criticality: critical   # policy: profitable in each of the preceding 3 years
+    profiles: [mainboard, sme]
+    sources:
+      - {tier: 1, doc_type: rhp, section: summary_financials}
+      - {tier: 1, doc_type: rhp, section: restated_financials}
+    sample_ref: {docx_table: {header: "Particulars", row: "PAT"}}
+    ic_sections: [financial_analysis, compliance, annexure]
+
+  - field_name: ebitda
+    group: financials
+    dtype: decimal
+    unit: INR_crore
+    periods: restated
+    criticality: non_critical   # read from the RHP KPI table; also derived from the P&L for cross-check
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: basis_for_offer_price}, {tier: 1, doc_type: rhp, section: mdna}]
+    sample_ref: {docx_table: {header: "Particulars", row: "EBIDTA"}}
+    ic_sections: [financial_analysis, annexure]
+
+  - field_name: equity_share_capital
+    group: financials
+    dtype: decimal
+    unit: INR_crore
+    periods: restated
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: summary_financials}]
+    sample_ref: {docx_table: {header: "Particulars", row: "Equity Share Capital"}}
+    ic_sections: [annexure]
+
+  - field_name: total_equity
+    group: financials
+    dtype: decimal
+    unit: INR_crore
+    periods: restated
+    criticality: critical   # net worth basis for P/B and RoNW cross-checks
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: summary_financials}]
+    sample_ref: {docx_table: {header: "Particulars", row: "Total Equity"}}
+    ic_sections: [financial_analysis, valuation, annexure]
+
+  - field_name: total_assets
+    group: financials
+    dtype: decimal
+    unit: INR_crore
+    periods: restated
+    criticality: non_critical   # accounting identity check: assets = equity + liabilities
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: summary_financials}]
+    ic_sections: [financial_analysis]
+
+  - field_name: total_borrowings
+    group: financials
+    dtype: decimal
+    unit: INR_crore
+    periods: restated
+    criticality: non_critical   # long-term + short-term borrowings
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: summary_financials}, {tier: 1, doc_type: rhp, section: indebtedness}]
+    ic_sections: [financial_analysis, valuation]
+
+  - field_name: cash_and_equivalents
+    group: financials
+    dtype: decimal
+    unit: INR_crore
+    periods: restated
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: summary_financials}]
+    ic_sections: [valuation]
+
+  - field_name: operating_cash_flow
+    group: financials
+    dtype: decimal
+    unit: INR_crore
+    periods: restated
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: summary_financials}]
+    ic_sections: [financial_analysis]
+
+  - field_name: contingent_liabilities
+    group: financials
+    dtype: table      # nature, amount, page
+    periods: as_of
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: contingent_liabilities_summary}]
+    ic_sections: [risks]
+
+  # ------------------------------------------------------------------ reported ratios (RHP basis for offer price)
+  - field_name: eps_basic
+    group: ratios
+    dtype: decimal
+    unit: INR
+    periods: restated
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: basis_for_offer_price}]
+    ic_sections: [valuation]
+
+  - field_name: eps_diluted
+    group: ratios
+    dtype: decimal
+    unit: INR
+    periods: restated
+    criticality: critical   # P/E basis
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: basis_for_offer_price}, {tier: 2, doc_type: price_band_ad}]
+    ic_sections: [valuation, annexure]
+
+  - field_name: ronw
+    group: ratios
+    dtype: decimal
+    unit: percent
+    periods: restated
+    criticality: non_critical   # RHP basis: PAT / average net worth
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: basis_for_offer_price}]
+    sample_ref: {docx_table: {header: "Particulars", row: "ROE"}}
+    ic_sections: [financial_analysis, annexure]
+
+  - field_name: roce
+    group: ratios
+    dtype: decimal
+    unit: percent
+    periods: restated
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: basis_for_offer_price}]
+    sample_ref: {docx_table: {header: "Particulars", row: "ROCE"}}
+    ic_sections: [financial_analysis, annexure]
+
+  - field_name: nav_per_share
+    group: ratios
+    dtype: decimal
+    unit: INR
+    periods: restated
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: basis_for_offer_price}]
+    ic_sections: [valuation, annexure]
+
+  - field_name: weighted_avg_ronw
+    group: ratios
+    dtype: decimal
+    unit: percent
+    periods: offer
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: basis_for_offer_price}, {tier: 2, doc_type: price_band_ad}]
+    ic_sections: [valuation]
+
+  - field_name: issuer_pe_reported_upper
+    group: ratios
+    dtype: decimal
+    unit: x
+    periods: offer
+    criticality: non_critical   # as printed in the price-band ad; reconciled against our calculation
+    profiles: [mainboard, sme]
+    sources: [{tier: 2, doc_type: price_band_ad}]
+    ic_sections: [valuation]
+
+  - field_name: issuer_pe_reported_lower
+    group: ratios
+    dtype: decimal
+    unit: x
+    periods: offer
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 2, doc_type: price_band_ad}]
+    ic_sections: [valuation]
+
+  # ------------------------------------------------------------------ peers
+  - field_name: peer_comparison
+    group: peers
+    dtype: table      # company, face value, revenue, EPS, P/E, RoNW, NAV; as printed with the RHP's price date
+    periods: as_of
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: basis_for_offer_price}]
+    ic_sections: [valuation, annexure]
+
+  - field_name: industry_pe_low
+    group: peers
+    dtype: decimal
+    unit: x
+    periods: as_of
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: basis_for_offer_price}]
+    ic_sections: [valuation]
+
+  - field_name: industry_pe_high
+    group: peers
+    dtype: decimal
+    unit: x
+    periods: as_of
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: basis_for_offer_price}]
+    ic_sections: [valuation]
+
+  - field_name: industry_pe_average
+    group: peers
+    dtype: decimal
+    unit: x
+    periods: as_of
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: basis_for_offer_price}, {tier: 2, doc_type: price_band_ad}]
+    ic_sections: [valuation]
+
+  # ------------------------------------------------------------------ anchor book
+  - field_name: anchor_allocation_price
+    group: anchor
+    dtype: decimal
+    unit: INR
+    periods: offer
+    criticality: critical
+    profiles: [mainboard]
+    sources: [{tier: 3, doc_type: anchor_filing}]
+    ic_sections: [anchor_assessment, valuation]
+
+  - field_name: anchor_allocations
+    group: anchor
+    dtype: table      # investor, category (MF / insurance / FPI / AIF / pension / other), shares, % of book, amount INR
+    periods: offer
+    criticality: critical
+    profiles: [mainboard]
+    sources: [{tier: 3, doc_type: anchor_filing}]
+    ic_sections: [anchor_assessment]
+
+  - field_name: anchor_total_shares
+    group: anchor
+    dtype: int
+    unit: shares
+    periods: offer
+    criticality: critical   # reconciled with shares_anchor from the exchange filing
+    profiles: [mainboard]
+    sources: [{tier: 2, doc_type: exchange_filing}, {tier: 3, doc_type: anchor_filing}]
+    ic_sections: [anchor_assessment]
+
+  # ------------------------------------------------------------------ market data (time-stamped snapshots only)
+  - field_name: grey_market_premium
+    group: market
+    dtype: decimal
+    unit: INR
+    periods: as_of
+    criticality: non_critical   # unofficial; shown with source, timestamp and non-reliance caveat
+    profiles: [mainboard, sme]
+    sources: [{tier: 5, doc_type: public_snapshot}]
+    sample_ref: {xlsx: "IPO Summary!B25"}
+    ic_sections: [proposal]
+
+  - field_name: subscription_by_category
+    group: market
+    dtype: table      # category, times subscribed, as-of timestamp
+    periods: as_of
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 2, doc_type: exchange_filing}, {tier: 5, doc_type: public_snapshot}]
+    ic_sections: [proposal]
+
+  # ------------------------------------------------------------------ rating
+  - field_name: credit_rating_long_term
+    group: rating
+    dtype: text       # agency, scale, outlook, instrument rated (issuer vs bank facilities), date
+    periods: as_of
+    criticality: critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: general_information}, {tier: 5, doc_type: rating_rationale}]
+    sample_ref: {xlsx: "IPO Summary!C59"}
+    ic_sections: [compliance]
+
+  - field_name: credit_rating_outlook
+    group: rating
+    dtype: text
+    periods: as_of
+    criticality: critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 5, doc_type: rating_rationale}]
+    ic_sections: [compliance]
+
+  - field_name: credit_rating_instrument
+    group: rating
+    dtype: text       # e.g. "bank facilities" vs "issuer": the policy asks for an issuer rating
+    periods: as_of
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 5, doc_type: rating_rationale}]
+    ic_sections: [compliance]
+
+  - field_name: credit_rating_date
+    group: rating
+    dtype: date
+    periods: as_of
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 5, doc_type: rating_rationale}]
+    ic_sections: [compliance]
+
+  # ------------------------------------------------------------------ risk and legal (evidence for reviewer attestation)
+  - field_name: risk_factors
+    group: risk
+    dtype: list       # headline of each RHP risk factor, with page
+    periods: offer
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: risk_factors}]
+    ic_sections: [risks]
+
+  - field_name: outstanding_litigation_summary
+    group: legal
+    dtype: table      # category, count, amount involved
+    periods: as_of
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: outstanding_litigation}]
+    ic_sections: [risks, compliance]
+
+  - field_name: wilful_defaulter_statement
+    group: legal
+    dtype: text
+    periods: offer
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 1, doc_type: rhp, section: other_regulatory_disclosures}]
+    ic_sections: [compliance]
+
+  # ------------------------------------------------------------------ approved internal inputs (reviewer-entered)
+  # These have no source in the public package. They come from config/approved_inputs (local file),
+  # carry owner, as-of date and approval, and are masked in demo mode.
+  - field_name: bank_net_worth
+    group: internal
+    dtype: decimal
+    unit: INR_crore
+    periods: as_of
+    criticality: critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 4, doc_type: approved_input}]
+    ic_sections: [limits]
+
+  - field_name: bank_paid_up_capital_and_reserves
+    group: internal
+    dtype: decimal
+    unit: INR_crore
+    periods: as_of
+    criticality: critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 4, doc_type: approved_input}]
+    ic_sections: [limits, regulatory_limits]
+
+  - field_name: bank_capital_funds
+    group: internal
+    dtype: decimal
+    unit: INR_crore
+    periods: as_of
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 4, doc_type: approved_input}]
+    ic_sections: [regulatory_limits]
+
+  - field_name: cme_outstanding
+    group: internal
+    dtype: decimal
+    unit: INR_crore
+    periods: as_of
+    criticality: critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 4, doc_type: cme_summary}, {tier: 4, doc_type: approved_input}]
+    ic_sections: [limits]
+
+  - field_name: existing_equity_exposure
+    group: internal
+    dtype: decimal
+    unit: INR_crore
+    periods: as_of
+    criticality: critical   # regulatory aggregate equity limit (20% of paid-up capital and reserves)
+    profiles: [mainboard, sme]
+    sources: [{tier: 4, doc_type: approved_input}]
+    ic_sections: [limits, regulatory_limits]
+
+  - field_name: existing_ipo_exposure_mainboard
+    group: internal
+    dtype: decimal
+    unit: INR_crore
+    periods: as_of
+    criticality: critical
+    profiles: [mainboard]
+    sources: [{tier: 4, doc_type: approved_input}]
+    ic_sections: [limits]
+
+  - field_name: existing_ipo_exposure_sme
+    group: internal
+    dtype: decimal
+    unit: INR_crore
+    periods: as_of
+    criticality: critical
+    profiles: [sme]
+    sources: [{tier: 4, doc_type: approved_input}]
+    ic_sections: [limits]
+
+  - field_name: existing_issuer_exposure
+    group: internal
+    dtype: decimal
+    unit: INR_crore
+    periods: as_of
+    criticality: critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 4, doc_type: approved_input}]
+    ic_sections: [limits]
+
+  - field_name: existing_industry_group_allotment
+    group: internal
+    dtype: decimal
+    unit: INR_crore
+    periods: as_of
+    criticality: critical   # needed for the ₹50 crore industry/group concentration rule
+    profiles: [mainboard]
+    sources: [{tier: 4, doc_type: approved_input}]
+    ic_sections: [compliance]
+
+  - field_name: existing_holding_shares
+    group: internal
+    dtype: int
+    unit: shares
+    periods: as_of
+    criticality: critical   # bank's current holding in the issuer (normally 0 for an IPO)
+    profiles: [mainboard, sme]
+    sources: [{tier: 4, doc_type: approved_input}]
+    ic_sections: [compliance]
+
+  - field_name: proposed_application_amount
+    group: internal
+    dtype: decimal
+    unit: INR_crore
+    periods: offer
+    criticality: critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 4, doc_type: approved_input}]
+    ic_sections: [proposal, limits]
+
+  - field_name: oversubscription_scenarios
+    group: internal
+    dtype: list       # QIB times-subscribed assumptions, e.g. [25, 50, 75, 100]
+    periods: offer
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 4, doc_type: approved_input}]
+    ic_sections: [proposal]
+
+  - field_name: cost_of_funds_rate
+    group: internal
+    dtype: decimal
+    unit: percent
+    periods: as_of
+    criticality: non_critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 4, doc_type: approved_input}]
+    ic_sections: [proposal]
+
+  - field_name: rbi_defaulter_check
+    group: internal
+    dtype: text       # reviewer attestation with date of check
+    periods: as_of
+    criticality: critical
+    profiles: [mainboard, sme]
+    sources: [{tier: 4, doc_type: approved_input}]
+    ic_sections: [compliance]

@@ -1,0 +1,51 @@
+# VeriNote
+
+**Every number traced to its page, every policy rule tested, every decision left to a human.**
+
+VeriNote is a decision-support assistant for a bank's Debt Capital Markets desk appraising an IPO. It reads the
+offer document (RHP), anchor filing, exchange pages, price-band ads, rating and the bank's Investment Policy;
+extracts facts with page citations; does all arithmetic in deterministic code; tests every policy rule with its
+clause; and drafts the IPO Working (Excel), the Investment Committee note (Word), an exception report and a
+hash-chained audit trail. **It never recommends an investment decision.** Reference case: Tonbo Imaging India Ltd.
+
+Built by team BaseCase (IIIT Delhi) for AU Small Finance Bank's AUreka hackathon, Theme 2.
+
+> Status: prototype under construction (milestone M0: foundations). Sections marked *TBD* are filled as
+> milestones land.
+
+## Setup
+
+```bash
+brew install tesseract tesseract-lang   # OCR for scanned policy extract and price-band ads (eng + hin)
+uv venv --python 3.11 .venv
+uv pip install --python .venv/bin/python -e ".[dev]"
+sh scripts/install_hooks.sh            # public-safety pre-commit hook
+```
+
+## Where to place data files
+
+The case package is confidential and is **never committed**. Put the organisers' folder under `data/`:
+
+```
+data/
+└── usecase 2_IPO Working Note/
+    ├── 01_Governance/
+    ├── 02_Public_Input_Data/
+    ├── 03_Redacted_Internal_Data/
+    └── 04 Expected Output/
+```
+
+Folder names may vary slightly; VeriNote finds them by their `01`–`04` prefixes. Local-only working files
+(answer key, approved internal inputs, the public-safety denylist) live in `data/local/`.
+
+## Data safety
+
+- `data/`, `.env`, `runs/` and generated outputs are gitignored.
+- `scripts/check_public_safety.py` (run by the pre-commit hook) blocks any commit that contains a path under
+  `data/`, a secret, an office/PDF binary not on the allowlist, or any internal bank figure or sample-output
+  value listed in the local denylist built by `scripts/build_sensitive_terms.py`.
+- Demo mode masks internal bank figures (exposure, net worth, portfolio) in screenshots and published results.
+
+## Architecture, sample run, results, limitations, responsible AI
+
+*TBD (M1–M6).*

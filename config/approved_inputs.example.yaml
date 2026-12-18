@@ -1,0 +1,36 @@
+# Approved internal inputs: TEMPLATE (committed, no values).
+#
+# Copy to data/local/approved_inputs.yaml (gitignored) and fill in. These figures have no source in the public
+# package, so each one needs an owner, an as-of date and an approver. VeriNote tags any value whose `source`
+# is `sample_output` as SAMPLE_DERIVED: dependent checks show that tag and cannot reach ALL_CHECKS_PASS.
+# All values here are masked in demo mode (README screenshots, published results).
+#
+# source → provenance tag:
+#   approved_internal → APPROVED_INTERNAL   cme_summary → CME_SUMMARY   (can support ALL_CHECKS_PASS once approved_by is set)
+#   sample_output     → SAMPLE_DERIVED      reviewer_estimate → REVIEWER_ESTIMATE   (status computed but labelled)
+#   value: null       → MISSING             (dependent rule reports MANUAL_REVIEW)
+# existing_industry_group_allotment: leave null for MANUAL_REVIEW (default), or enter an estimate with
+#   source: reviewer_estimate for a labelled computed status.
+# grey_market_premium is always UNVERIFIED_MARKET: shown with caveat, never used by a policy check.
+
+case_id: tonbo-ipo-2026
+as_of: null                 # e.g. 2026-09-30
+
+inputs:
+  bank_net_worth:                       {value: null, unit: INR_crore, as_of: null, source: null, owner: null, approved_by: null}
+  bank_paid_up_capital_and_reserves:    {value: null, unit: INR_crore, as_of: null, source: null, owner: null, approved_by: null}
+  bank_capital_funds:                   {value: null, unit: INR_crore, as_of: null, source: null, owner: null, approved_by: null}
+  cme_outstanding:                      {value: null, unit: INR_crore, as_of: null, source: null, owner: null, approved_by: null}
+  existing_equity_exposure:             {value: null, unit: INR_crore, as_of: null, source: null, owner: null, approved_by: null}
+  existing_ipo_exposure_mainboard:      {value: null, unit: INR_crore, as_of: null, source: null, owner: null, approved_by: null}
+  existing_ipo_exposure_sme:            {value: null, unit: INR_crore, as_of: null, source: null, owner: null, approved_by: null}
+  existing_issuer_exposure:             {value: null, unit: INR_crore, as_of: null, source: null, owner: null, approved_by: null}
+  existing_industry_group_allotment:    {value: null, unit: INR_crore, as_of: null, source: null, owner: null, approved_by: null}
+  existing_holding_shares:              {value: null, unit: shares,    as_of: null, source: null, owner: null, approved_by: null}
+  proposed_application_amount:          {value: null, unit: INR_crore, as_of: null, source: null, owner: null, approved_by: null}
+  oversubscription_scenarios:           {value: null, unit: x,         as_of: null, source: null, owner: null, approved_by: null}
+  cost_of_funds_rate:                   {value: null, unit: percent,   as_of: null, source: null, owner: null, approved_by: null}
+  grey_market_premium:                  {value: null, unit: INR,       as_of: null, source: null, owner: null, approved_by: null,
+                                         retrieved_at: null, url: null, caveat: "Unofficial, volatile; not for reliance."}
+
+portfolio: []               # optional list of {name, amount_inr_crore, segment: equity|mainboard_ipo|sme_ipo}

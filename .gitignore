@@ -1,0 +1,32 @@
+# --- Confidential / licensed inputs: NEVER commit ---
+data/
+.env
+.env.*
+!.env.example
+
+# Generated outputs contain internal bank figures and sample-derived values
+runs/
+outputs/
+eval/private/
+*.local.yaml
+
+# Organiser-supplied brief (not ours to redistribute)
+docs/UC2_*.pdf
+
+# Python / tooling
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+.coverage
+htmlcov/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+*.swp

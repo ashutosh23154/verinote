@@ -1,0 +1,139 @@
+# Decisions and assumptions
+
+Every assumption VeriNote makes, why, and who agreed. Newest at the bottom of each section.
+This file is public: it never states internal bank figures or values taken from the sample outputs.
+
+Status: **T** = agreed by the team, **P** = proposed by the lead engineer, awaiting review.
+
+## Policy interpretation
+
+**D1. Rating of bank facilities counts as the issuer rating (T, 18 Dec).**
+The policy asks for the *issuer's* long-term rating ≥ BBB− with a Stable outlook (Investment Policy, item vi
+"Equity – IPO/FPO/OFS/QIB", row "Rating", printed p. 40). The only rating in the package (Crisil, Aug 2026) rates
+Tonbo's *bank facilities*, not the issuer. Treated as PASS with a visible basis note ("rating of bank facilities
+used as the issuer's long-term rating"). Setting `rating_bank_facility_treatment: MANUAL_REVIEW` in
+`config/policy/investment_policy.yaml` switches this to require reviewer confirmation.
+
+**D2. Limits are tested on the application amount, allotment shown alongside (T, 18 Dec).**
+While bids are open the full application amount is blocked, and the sample working tests limits on it. Each limit
+shows headroom before the bid, after the application, and after expected allotment per oversubscription scenario.
+
+**D3. Overall status stays BLOCKED_MANUAL_REVIEW until a reviewer confirms the qualitative rules (T, 18 Dec).**
+The governance documents say missing or uncertain policy inputs block an automated conclusion. Qualitative rules
+(minimum track record, no material litigation, no default, listing, no conflict of interest, takeover regulations,
+BR Act s.19(2), RBI defaulter list) and the policy version itself need a reviewer attestation with a reason. The
+demo shows the confirm step and the status recomputing afterwards.
+
+**D4. Free-float definition and the 21.25% figure (T, 18 Dec).**
+Clause: Investment Policy, item vi "Equity – IPO/FPO/OFS/QIB", row "Other limits", bullet 2, printed p. 40
+(extract PDF p. 5): free float of at least 10% post-IPO, *excluding promoter holding and lock-in shares*.
+- **Primary basis: shares offered in the IPO ÷ post-issue shares** = 12,174,046 ÷ 57,282,100 = **21.25%**.
+  Reason: every pre-offer share that is not sold in the offer is either promoter-held or locked in for six months
+  from allotment under SEBI ICDR Regulation 17 (RHP, Capital Structure, printed p. 121). So after the IPO, the
+  shares free to trade are the offered shares.
+- Shares exempt from that lock-in (the RHP names two SEBI-registered AIFs under Reg. 17(c)) would only *raise*
+  the free float, so the primary basis is a floor on that point.
+- **Conservative basis: also exclude anchor shares**, which are locked in for 30/90 days:
+  (12,174,046 − 3,648,013) ÷ 57,282,100 = **14.88%**.
+- Status: PASS if both bases meet the threshold, CONDITIONAL if only the primary basis does, FAIL if neither.
+  Tonbo passes on both. The note, the Excel and the policy sheet all use this same wording.
+- Why not post-issue public shareholding (about 85% for Tonbo)? It counts locked-in pre-IPO investors as
+  "public", which the policy explicitly excludes.
+
+**D5. Holding < 1% and ₹50 crore industry/group rules depend on allotment (P; defence exposure T, 18 Dec).**
+Allotment is unknown until the book closes. If full allotment of the bid would still comply → PASS; otherwise
+CONDITIONAL, showing the break-even QIB oversubscription needed to comply. The bank's existing defence-sector
+allotment is not in the package, so the ₹50 crore rule is **MANUAL_REVIEW by default**. A reviewer may enter an
+estimate with provenance REVIEWER_ESTIMATE (used in the demo); the rule then computes a status that is always
+labelled as resting on an estimate and cannot count towards ALL_CHECKS_PASS until the input is approved.
+
+**D6. Profitability uses full financial years only (P).**
+"Profitable in each of the preceding 3 years" is tested on restated consolidated PAT for the last three FYs. A loss
+in a stub period (Tonbo: quarter ended 30 June 2026) is reported as a risk note, not a rule failure. The policy's
+exemption (defined in the local internal policy file) is a reviewer setting, asked only when it changes the result.
+
+**D7. Stop-loss is a post-purchase monitoring rule (P).**
+Policy "VI. Stop Loss Limits", row "Equity-IPO Mainline / SME": 5% from acquisition price (printed p. 46). Before
+allotment it is always CONDITIONAL; we report the trigger price at lower band, upper band and anchor price.
+
+**D8. The policy extract carries no version or date (P).**
+So `policy_version_confirmed` is a required attestation (see D3).
+
+**D9. "Not on RBI defaulter list" is not in the policy extract (P).**
+It appears in the sample IC note template. Kept as an attestation, labelled "template practice, clause not found
+in the extract provided".
+
+**D10. SME IPOs use their own thresholds (P).**
+The policy has a separate SME section (item vii, printed p. 42) with different limits and conditions. The SME
+profile is selected by the issue-profile setting, no code changes; its thresholds are internal (see D19).
+
+## Sources, citations and units
+
+**D11. Source tiers per field (P).** Governance hierarchy: RHP (1) > exchange/issuer/lead-manager filings (2) >
+anchor filing (3) > Investment Policy (4) > approved public snapshots (5) > previous notes (6, never evidence).
+The issuer's price-band advertisement is an issuer filing (tier 2). The Crisil rating rationale is not an
+exchange or issuer filing; it is treated as approved public information (tier 5), facts cited, text never copied.
+Tiers only decide which value is *proposed*; any disagreement still raises an exception for the reviewer.
+
+**D12. Citations show the printed page and link to the PDF page (P).** Bankers cite printed page numbers. For the
+Tonbo RHP printed page = PDF page − 5; the offset is detected per document from page footers, not hard-coded.
+
+**D13. Units (P).** Canonical money unit is ₹ crore (the bank's working unit). The raw value and the unit from the
+table caption are always stored. Ratios are stored as fractions and displayed as percentages. A unit is never
+inferred from a number's size.
+
+**D14. Price-band ads need OCR (P).** Their text layer uses an unmapped font encoding, so the extracted text is
+unusable; they are OCR'd (English; Hindi for Jansatta) like the scanned policy extract.
+
+## Internal inputs and the sample outputs
+
+**D15. Internal bank figures are approved inputs, not extracted facts (P).** Net worth, paid-up capital and
+reserves, capital funds, existing exposures and the proposed amount have no source in the public package; some
+exist only in the sample IC note. They live in `data/local/approved_inputs.yaml` (gitignored) with owner, as-of
+date and approver. Values whose source is the sample are tagged SAMPLE_DERIVED; checks using them cannot reach
+ALL_CHECKS_PASS until a reviewer approves the input.
+
+**D16. The sample outputs are an answer key to verify, not evidence (T).** The team builds a verified answer key
+(`data/local/answer_key/`) by finding each sample value in a primary source. We report agreement with the raw
+sample and with the verified key separately. Inconsistencies found so far in the sample (details stay local):
+price-to-book adds OFS proceeds to net worth; a net-worth figure not traceable to the RHP; peer RoNW column
+duplicating EPS; director designations differing between body and annexure; profitability guideline (2 vs 3
+years); two different existing-exposure totals; lower-band issue size ignoring the employee discount; P/E differs
+from the issuer's advertised figure because of EPS rounding.
+
+**D23. Grey-market premium is unverified (T, 18 Dec).** The package holds only links to InvestorGain and Chittorgarh,
+no snapshot. Any GMP figure is entered by a reviewer, shown as UNVERIFIED with source, timestamp (or "no timestamp")
+and a non-reliance caveat, and never feeds a policy check. No scraping.
+
+**D17. P/B never adds OFS proceeds to net worth (P).** OFS money goes to the selling shareholders. Only fresh-issue
+proceeds increase the company's net worth.
+
+## Data safety and AI
+
+**D18. Public-repo safety (T).** `data/`, `.env`, `runs/` and generated outputs are gitignored. A pre-commit hook
+(`scripts/check_public_safety.py`) blocks commits containing a confidential path, a secret, an unlisted office/PDF
+binary, or any term from a local denylist built from the internal inputs and the sample outputs. No sample-output
+value or anything from the sample workbook's personal-data sheet is committed. Demo mode masks internal figures
+in screenshots and published results.
+
+**D19. Only public thresholds are committed (T, 18 Dec).** `config/policy/investment_policy.yaml` holds clause
+references, the seven thresholds stated in the public brief (BBB− Stable, ₹2,000 crore, 3 profitable years, 10% free
+float, holding below 1%, ₹50 crore industry/group, 5% stop-loss) and public RBI regulatory limits. Every
+bank-internal threshold (internal IPO limits, SME thresholds, exemptions, track-record periods) is a named
+parameter whose value lives in `data/local/internal_policy.yaml` (gitignored). A placeholder
+`config/policy/internal_policy.example.yaml` is committed; the loader prefers the local file, and any rule whose
+parameter is missing reports MANUAL_REVIEW. The internal values are added to the public-safety denylist. Verbatim
+clause text is never committed: it is OCR'd from the extract at run time.
+
+**D20. The LLM is optional and only sees public material (P).** The pipeline runs fully without an API key. When
+enabled, the LLM receives public RHP text and verified-fact JSON only, never the policy extract, CME data or
+approved inputs (the package's Read Me forbids uploading confidential files to unapproved AI services). Its
+narrative is labelled as AI-generated and every number in it is checked against verified facts.
+
+**D21. The organisers' brief PDF is not committed (P).** It is their document; the README links to the hackathon.
+
+## Tooling
+
+**D22. Python 3.11 via uv; `formulas` for Excel parity (P).** The machine's default Python is 3.14 (some
+dependencies lack wheels). LibreOffice is not installed, so Excel-vs-Python parity uses the `formulas` library to
+recalculate the generated workbook.

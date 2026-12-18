@@ -1,0 +1,26 @@
+# Bank-internal Investment Policy parameters: TEMPLATE (committed, placeholders only).
+#
+# Copy to data/local/internal_policy.yaml (gitignored) and fill in from the Investment Policy extract.
+# The loader prefers that local file (or the path in $VERINOTE_INTERNAL_POLICY). With only this example present,
+# every rule that needs one of these parameters reports MANUAL_REVIEW.
+#
+# Every number written in the local file is added to the public-safety denylist by
+# scripts/build_sensitive_terms.py, so it cannot be committed by mistake.
+
+version: null          # policy version / date, if known
+params:
+  internal_single_ipo_pct_of_net_worth: null
+  internal_total_ipo_pct_of_net_worth: null
+  profitability_exemption_years: null
+  profitability_exemption_label: null      # who qualifies for the exemption (free text)
+  track_record_years: null
+  no_default_years: null
+  sme:
+    mcap_rule_applies: null                # true | false
+    profitability_years: null
+    free_float_min_pct: null
+    holding_max_pct: null
+    single_ipo_pct_of_net_worth: null
+    total_ipo_pct_of_net_worth: null
+    track_record_years: null
+    no_default_years: null

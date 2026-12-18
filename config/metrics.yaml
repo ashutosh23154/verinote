@@ -1,0 +1,87 @@
+# Metric registry (v0.1): what M3 implements in Decimal code and mirrors as live Excel formulas.
+# price_points: metrics marked `per_price` are computed at lower band, upper band and anchor price.
+# Guards on every division: MISSING_INPUT, DIV_ZERO, NEG_DENOM, NON_COMPARABLE (mixed periods/bases).
+# Units: money in INR crore (1 crore = 1e7 rupees); per-share in INR; ratios stored as fractions, shown as %.
+
+version: "0.1"
+
+metrics:
+  # ---------------------------------------------------------------- offer size and valuation
+  - {id: post_issue_shares_derived, formula: "pre_issue_shares + fresh_issue_shares", unit: shares}
+  - {id: total_offer_shares, formula: "fresh_issue_shares + ofs_shares", unit: shares}
+  - id: issue_size
+    formula: "(total_offer_shares × price − shares_employee_reservation × employee_discount) ÷ 1e7"
+    unit: INR_crore
+    per_price: true
+  - {id: fresh_issue_proceeds, formula: "fresh_issue_shares × price ÷ 1e7", unit: INR_crore, per_price: true}
+  - {id: market_cap_post, formula: "post_issue_shares × price ÷ 1e7", unit: INR_crore, per_price: true}
+  - {id: enterprise_value, formula: "market_cap_post + total_borrowings − cash_and_equivalents [+ fresh_issue_proceeds as cash]",
+     unit: INR_crore, per_price: true, period: latest_fy}
+  - {id: eps_computed, formula: "pat × 1e7 ÷ post_issue_shares", unit: INR, period: latest_fy,
+     note: "Cross-check against RHP diluted EPS; P/E uses RHP diluted EPS when present."}
+  - {id: pe, formula: "price ÷ eps_diluted", unit: x, per_price: true, period: latest_fy}
+  - {id: pb, formula: "market_cap_post ÷ (total_equity + fresh_issue_proceeds)", unit: x, per_price: true, period: latest_fy,
+     note: "OFS proceeds go to sellers, not the company, so they never add to net worth."}
+  - {id: ev_ebitda, formula: "enterprise_value ÷ ebitda", unit: x, per_price: true, period: latest_fy}
+  - {id: mcap_to_sales, formula: "market_cap_post ÷ revenue_from_operations", unit: x, per_price: true, period: latest_fy}
+  - {id: pe_premium_to_peer_avg, formula: "pe ÷ industry_pe_average − 1", unit: fraction, per_price: true}
+  - {id: break_even_price_mcap, unit: INR,
+     formula: "fresh issue fixed in shares: P* = 2000e7 ÷ post_issue_shares; fixed in amount F: P* = (2000e7 − F) ÷ pre_issue_shares"}
+  - {id: anchor_premium_to_lower_band, formula: "anchor_allocation_price ÷ price_band_lower − 1", unit: fraction}
+
+  # ---------------------------------------------------------------- financial analysis (each restated period)
+  - {id: ebitda_margin, formula: "ebitda ÷ revenue_from_operations", unit: fraction, per_period: true}
+  - {id: pat_margin, formula: "pat ÷ revenue_from_operations", unit: fraction, per_period: true}
+  - {id: revenue_growth_yoy, formula: "revenue_t ÷ revenue_(t−1) − 1", unit: fraction, per_period: true,
+     note: "Stub periods are NON_COMPARABLE with full years."}
+  - {id: revenue_cagr, formula: "(revenue_last_fy ÷ revenue_first_fy)^(1 ÷ years) − 1", unit: fraction}
+  - {id: pat_cagr, formula: "(pat_last_fy ÷ pat_first_fy)^(1 ÷ years) − 1", unit: fraction,
+     note: "NEG_DENOM if the base year is a loss."}
+  - {id: debt_to_equity, formula: "total_borrowings ÷ total_equity", unit: x, per_period: true}
+  - {id: ronw_computed, formula: "pat ÷ average(total_equity_t, total_equity_(t−1))", unit: fraction, per_period: true,
+     note: "RHP basis is average net worth; cross-checked against reported RoNW."}
+  - {id: cash_conversion, formula: "operating_cash_flow ÷ pat", unit: x, per_period: true}
+  - {id: identity_balance_sheet, formula: "total_assets − (total_equity + total_liabilities) = 0", unit: INR_crore, check: true}
+  - {id: identity_eps, formula: "|eps_computed − eps_diluted| ≤ tolerance", unit: INR, check: true}
+
+  # ---------------------------------------------------------------- offer structure and anchor book
+  - {id: category_share_of_issue, formula: "category_shares ÷ total_offer_shares", unit: fraction}
+  - {id: anchor_amount, formula: "Σ anchor shares × anchor_allocation_price ÷ 1e7", unit: INR_crore}
+  - {id: anchor_share_of_issue, formula: "anchor_total_shares ÷ total_offer_shares", unit: fraction}
+  - {id: anchor_top5_share, formula: "Σ top-5 investor shares ÷ anchor_total_shares", unit: fraction,
+     note: "Investors grouped by fund house as well as by scheme; both shown."}
+  - {id: anchor_top10_share, formula: "Σ top-10 investor shares ÷ anchor_total_shares", unit: fraction}
+  - {id: anchor_hhi, formula: "Σ s_i², s_i = investor shares ÷ anchor_total_shares", unit: fraction}
+  - {id: anchor_effective_investors, formula: "1 ÷ anchor_hhi", unit: count}
+  - {id: anchor_domestic_institutional_share, formula: "domestic MF + insurance + pension shares ÷ anchor_total_shares", unit: fraction}
+  - {id: anchor_mf_scheme_count, formula: "count of distinct mutual-fund schemes", unit: count}
+
+  # ---------------------------------------------------------------- the bank's application (allocation simulator)
+  - {id: application_shares, formula: "floor(proposed_application_amount × 1e7 ÷ price_band_upper ÷ lot_size) × lot_size",
+     unit: shares, note: "Capped at max_bid_qty_qib."}
+  - {id: application_value, formula: "application_shares × price_band_upper ÷ 1e7", unit: INR_crore}
+  - {id: expected_allotment_value, formula: "application_value ÷ oversubscription", unit: INR_crore, per_scenario: true}
+  - {id: expected_allotment_shares, formula: "floor(application_shares ÷ oversubscription ÷ lot_size) × lot_size",
+     unit: shares, per_scenario: true}
+  - {id: post_issue_holding_pct, formula: "(existing_holding_shares + expected_allotment_shares) ÷ post_issue_shares",
+     unit: fraction, per_scenario: true}
+  - {id: holding_cap_shares, formula: "ceil(0.01 × post_issue_shares − existing_holding_shares) − 1", unit: shares,
+     note: "Largest allotment that keeps holding strictly below 1%."}
+  - {id: breakeven_oversubscription_holding, formula: "application_shares ÷ holding_cap_shares", unit: x}
+  - {id: breakeven_oversubscription_group_cap, formula: "application_value ÷ (50 − existing_industry_group_allotment)", unit: x}
+  - {id: free_float_primary, formula: "total_offer_shares ÷ post_issue_shares", unit: fraction}
+  - {id: free_float_conservative, formula: "(total_offer_shares − shares_anchor) ÷ post_issue_shares", unit: fraction}
+  - {id: stop_loss_price, formula: "acquisition_price × (1 − 0.05)", unit: INR, per_price: true}
+  - {id: money_blocked_days, formula: "allotment_date − issue_close_date", unit: days}
+  - {id: gmp_premium_pct, formula: "grey_market_premium ÷ price_band_upper", unit: fraction,
+     note: "Unofficial indicator: shown only with source, timestamp and non-reliance caveat."}
+
+  # ---------------------------------------------------------------- limits (tested on application amount; allotment alongside)
+  - {id: limit_internal_total_ipo, formula: "internal_total_ipo_pct_of_net_worth × bank_net_worth  (pct from local internal policy file)", unit: INR_crore}
+  - {id: limit_internal_single_ipo, formula: "internal_single_ipo_pct_of_net_worth × bank_net_worth  (pct from local internal policy file)", unit: INR_crore}
+  - {id: limit_regulatory_aggregate_equity, formula: "20% × bank_paid_up_capital_and_reserves", unit: INR_crore}
+  - {id: limit_regulatory_single_entity, formula: "10% × bank_paid_up_capital_and_reserves", unit: INR_crore}
+  - {id: headroom_before, formula: "limit − existing exposure", unit: INR_crore, per_limit: true}
+  - {id: headroom_after_application, formula: "limit − existing exposure − application_value", unit: INR_crore, per_limit: true}
+  - {id: headroom_after_allotment, formula: "limit − existing exposure − expected_allotment_value", unit: INR_crore,
+     per_limit: true, per_scenario: true}

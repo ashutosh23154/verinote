@@ -1,0 +1,202 @@
+# Investment Policy rules as code (v0.2): PUBLIC part.
+#
+# Committed values are limited to (a) the seven thresholds stated in the public hackathon brief and (b) public
+# RBI regulatory limits. Every bank-internal threshold (internal IPO limits, SME thresholds, exemptions, track-record
+# periods) is a named parameter `{param: name}` whose value lives in a gitignored local file:
+#     data/local/internal_policy.yaml        (preferred; see config/policy/internal_policy.example.yaml)
+# If no local file exists the example (null placeholders) is used and every rule that needs a missing parameter
+# reports MANUAL_REVIEW ("internal policy parameter not configured").
+#
+# Rule text may contain {param_name} placeholders, filled from the local file at load time.
+#
+# Clauses cite the redacted Investment Policy extract by PRINTED page ("25 | Page"); page_map gives the page inside
+# the 13-page extract. Verbatim clause text is never stored: it is OCR'd from the extract at run time.
+#
+# The extract carries no version/date, so `policy_version_confirmed` is a required reviewer attestation and the
+# overall status stays BLOCKED_MANUAL_REVIEW until it is given.
+#
+# Status: PASS | FAIL | CONDITIONAL | MANUAL_REVIEW
+# Overall: BLOCKED_MANUAL_REVIEW > POLICY_BREACH > CONDITIONAL > ALL_CHECKS_PASS
+
+version: "0.2"
+document: investment_policy
+policy_version: null
+page_map: {25: 1, 26: 2, 38: 3, 39: 4, 40: 5, 41: 6, 42: 7, 43: 8, 45: 9, 46: 10, 56: 11, 57: 12, 58: 13}
+
+clauses:
+  EQ-ML-INTERNAL:   {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Overall Limit – Internal Limit", printed_page: 40}
+  EQ-ML-RATING:     {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Rating", printed_page: 40}
+  EQ-ML-MCAP:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "post-Issue Market Capitalization", printed_page: 40}
+  EQ-ML-OL-1:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other limits", bullet: 1, printed_page: 40}
+  EQ-ML-OL-2:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other limits", bullet: 2, printed_page: 40}
+  EQ-ML-OL-3:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other limits", bullet: 3, printed_page: 40}
+  EQ-ML-OL-4:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other limits", bullet: 4, printed_page: 40}
+  EQ-ML-OC-1:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other conditions", bullet: 1, printed_page: 40}
+  EQ-ML-OC-2:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other conditions", bullet: 2, printed_page: 40}
+  EQ-ML-OC-3:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other conditions", bullet: 3, printed_page: 40}
+  EQ-ML-OC-4:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Other conditions", bullet: 4, printed_page: 40}
+  EQ-REG-ENTITY:    {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Overall Limit – Regulatory Limit", bullet: 1, printed_page: 39}
+  EQ-REG-AGG:       {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Overall Limit – Regulatory Limit", bullet: 2, printed_page: 39}
+  EQ-REG-INVESTEE:  {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "Limits in terms of investee's capital", printed_page: 39}
+  EQ-GEN-SAST:      {section: "8.6 Investment in Equity Shares including IPO/FPO/OFS/QIB", bullet: 1, printed_page: 25}
+  EQ-GEN-BR19:      {section: "8.6 Investment in Equity Shares including IPO/FPO/OFS/QIB", bullet: 2, printed_page: 25}
+  EQ-GEN-IC:        {section: "8.6 Investment in Equity Shares including IPO/FPO/OFS/QIB", bullet: 3, printed_page: 25}
+  EQ-SME-INTERNAL:  {section: "vii. Equity Primary Issuance – SME IPO/FPO/OFS/QIB", row: "Internal Limit", printed_page: 42}
+  EQ-SME-OL-1:      {section: "vii. Equity Primary Issuance – SME IPO/FPO/OFS/QIB", row: "Other limits", bullet: 1, printed_page: 42}
+  EQ-SME-OL-2:      {section: "vii. Equity Primary Issuance – SME IPO/FPO/OFS/QIB", row: "Other limits", bullet: 2, printed_page: 42}
+  EQ-SME-OL-3:      {section: "vii. Equity Primary Issuance – SME IPO/FPO/OFS/QIB", row: "Other limits", bullet: 3, printed_page: 42}
+  EQ-SME-OC-1:      {section: "vii. Equity Primary Issuance – SME IPO/FPO/OFS/QIB", row: "Other conditions", bullet: 1, printed_page: 42}
+  STOP-LOSS-EQ:     {section: "VI. Stop Loss Limits", row: "Equity-IPO Mainline / SME", printed_page: 46}
+  DELEGATION-EQ:    {section: "V. Limits on Delegated authority for Investments", row: "6 Equity (Primary)", printed_page: 45}
+  NOTE-CONTENTS:    {section: "vi. Equity – IPO/FPO/OFS/QIB", row: "appraisal note will contain", printed_page: 40}
+
+settings:
+  # Team decision D1: a rating of bank facilities counts as the issuer rating, with a visible basis note.
+  rating_bank_facility_treatment: PASS_WITH_BASIS   # PASS_WITH_BASIS | MANUAL_REVIEW
+  # Team decision D2: limits tested on the application amount; allotment shown alongside.
+  limit_test_basis: application_amount              # application_amount | expected_allotment
+  # Whether the issuer qualifies for the profitability exemption defined in the local file (null = unknown;
+  # asked only when it changes the result).
+  issuer_qualifies_for_profitability_exemption: null
+  rating_scale: [AAA, AA+, AA, AA-, A+, A, A-, BBB+, BBB, BBB-, BB+, BB, BB-, B+, B, B-, C, D]
+
+profiles:
+  mainboard:
+    rules:
+      # ---- the seven mandatory checks (thresholds from the public brief)
+      - rule_id: rating_min
+        rule: "Issuer long-term rating at least BBB- with Stable outlook"
+        clause: EQ-ML-RATING
+        threshold: {min_rating: BBB-, outlook: Stable}
+        status_logic: >
+          FAIL if below BBB- or outlook Negative; MANUAL_REVIEW if unrated or missing; if the rated instrument is
+          bank facilities rather than the issuer, apply rating_bank_facility_treatment.
+
+      - rule_id: mcap_min
+        rule: "Post-issue market capitalisation at least ₹2,000 crore"
+        clause: EQ-ML-MCAP
+        threshold: {min_inr_crore: 2000}
+        status_logic: >
+          Evaluated at lower and upper band. PASS if both meet the minimum; CONDITIONAL if only the upper band does
+          (shows the break-even price); FAIL if neither.
+
+      - rule_id: profitability
+        rule: "Profitable in each of the preceding 3 financial years"
+        clause: EQ-ML-OL-1
+        threshold: {years: 3, basis: restated_consolidated_pat,
+                    exemption_years: {param: profitability_exemption_years}}
+        status_logic: >
+          PASS if restated consolidated PAT > 0 in each of the last 3 FYs. If fewer years are profitable but at least
+          exemption_years are: PASS when the issuer qualifies for the exemption, MANUAL_REVIEW when unknown, FAIL
+          when not. A stub-period loss is a note, not a failure.
+
+      - rule_id: free_float_min
+        rule: "Post-issue free float at least 10%"
+        clause: EQ-ML-OL-2
+        threshold: {min_pct: 10}
+        status_logic: >
+          Primary basis: shares offered ÷ post-issue shares (see DECISIONS D4). Conservative basis: also excludes
+          anchor shares (30/90-day lock-in). PASS if both meet the minimum; CONDITIONAL if only the primary does.
+
+      - rule_id: bank_holding_max
+        rule: "Bank's post-issue holding below 1%"
+        clause: EQ-ML-OL-3
+        threshold: {max_pct_exclusive: 1}
+        status_logic: >
+          (existing holding + allotted shares) ÷ post-issue shares per oversubscription scenario. PASS if full
+          allotment of the bid stays below; else CONDITIONAL with break-even oversubscription; MANUAL_REVIEW if
+          existing holding unknown.
+
+      - rule_id: industry_group_allotment_max
+        rule: "Industry/group allotment concentration at most ₹50 crore"
+        clause: EQ-ML-OL-4
+        threshold: {max_inr_crore: 50}
+        status_logic: >
+          Existing industry/group allotment + expected allotment per scenario. Existing exposure missing →
+          MANUAL_REVIEW (default). A reviewer-entered estimate (provenance REVIEWER_ESTIMATE) allows a computed
+          status, always labelled as based on an estimate.
+
+      - rule_id: stop_loss
+        rule: "Stop loss at 5% from acquisition price"
+        clause: STOP-LOSS-EQ
+        threshold: {pct: 5}
+        status_logic: "Post-purchase monitoring: CONDITIONAL before allotment; trigger = acquisition price × 0.95."
+
+      # ---- bank-internal limits (values in the local file)
+      - rule_id: internal_limit_single_ipo
+        rule: "Single IPO subscription at most {internal_single_ipo_pct_of_net_worth}% of net worth"
+        clause: EQ-ML-INTERNAL
+        threshold: {pct_of: bank_net_worth, pct: {param: internal_single_ipo_pct_of_net_worth}}
+        status_logic: "Application ≤ limit → PASS else FAIL; MANUAL_REVIEW if net worth unapproved or param missing."
+
+      - rule_id: internal_limit_total_ipo
+        rule: "Total IPO subscriptions at most {internal_total_ipo_pct_of_net_worth}% of net worth at any time"
+        clause: EQ-ML-INTERNAL
+        threshold: {pct_of: bank_net_worth, pct: {param: internal_total_ipo_pct_of_net_worth}}
+        status_logic: "Existing IPO exposure + application ≤ limit (headroom shown); MANUAL_REVIEW if inputs conflict."
+
+      # ---- public RBI regulatory limits
+      - rule_id: regulatory_single_entity
+        rule: "Equity investment in any one entity at most 10% of the bank's paid-up capital and reserves (RBI)"
+        clause: EQ-REG-ENTITY
+        threshold: {pct_of: bank_paid_up_capital_and_reserves, pct: 10}
+        status_logic: "Existing issuer exposure + application ≤ limit."
+
+      - rule_id: regulatory_aggregate_equity
+        rule: "Aggregate equity investments at most 20% of the bank's paid-up capital and reserves (RBI)"
+        clause: EQ-REG-AGG
+        threshold: {pct_of: bank_paid_up_capital_and_reserves, pct: 20}
+        status_logic: "Existing equity exposure + application ≤ limit (headroom shown)."
+
+      - rule_id: regulatory_investee_capital
+        rule: "Aggregate holding below 20% of the investee's equity capital without prior RBI approval (RBI)"
+        clause: EQ-REG-INVESTEE
+        threshold: {max_pct_exclusive: 20}
+        status_logic: "Same holding measure as bank_holding_max (which is stricter)."
+
+    attestations:   # reviewer confirms with evidence; until then overall = BLOCKED_MANUAL_REVIEW
+      - {rule_id: policy_version_confirmed, rule: "Policy extract is the current approved version", clause: null}
+      - {rule_id: track_record, rule: "Good track record of at least {track_record_years} years", clause: EQ-ML-OC-1,
+         evidence_fields: [incorporation_date]}
+      - {rule_id: no_material_litigation, rule: "No material legal cases (economic offences or civil)", clause: EQ-ML-OC-1,
+         evidence_fields: [outstanding_litigation_summary]}
+      - {rule_id: no_default, rule: "No default on obligations in the {no_default_years} years before listing",
+         clause: EQ-ML-OC-1, evidence_fields: [wilful_defaulter_statement, credit_rating_long_term]}
+      - {rule_id: listed_registered_exchange, rule: "Shares to be listed on a registered Indian stock exchange",
+         clause: EQ-ML-OC-2, evidence_fields: [listing_exchanges]}
+      - {rule_id: no_conflict_of_interest, rule: "No conflict of interest with the bank", clause: EQ-ML-OC-3}
+      - {rule_id: sast_not_triggered, rule: "Investment does not attract SEBI takeover regulations", clause: EQ-GEN-SAST}
+      - {rule_id: br_act_19_2, rule: "Within Section 19(2) Banking Regulation Act and RBI limits", clause: EQ-GEN-BR19}
+      - {rule_id: rbi_defaulter_list, rule: "Issuer not on RBI defaulter list", clause: null,
+         note: "Used in the IC note template; not found in the policy extract provided."}
+
+  sme:
+    # Structure only: every SME threshold is internal and comes from the local file under `sme:`.
+    rules:
+      - {rule_id: rating_min, inherit: mainboard}
+      - {rule_id: mcap_min, inherit: mainboard, applicable: {param: sme.mcap_rule_applies}}
+      - {rule_id: profitability, rule: "Profitable in each of the last {sme.profitability_years} years",
+         clause: EQ-SME-OL-1, threshold: {years: {param: sme.profitability_years}, basis: restated_consolidated_pat}}
+      - {rule_id: free_float_min, rule: "Post-issue free float at least {sme.free_float_min_pct}%", clause: EQ-SME-OL-2,
+         threshold: {min_pct: {param: sme.free_float_min_pct}}}
+      - {rule_id: bank_holding_max, rule: "Bank's post-issue holding below {sme.holding_max_pct}%", clause: EQ-SME-OL-3,
+         threshold: {max_pct_exclusive: {param: sme.holding_max_pct}}}
+      - {rule_id: stop_loss, inherit: mainboard}
+      - {rule_id: internal_limit_single_ipo, rule: "Single SME IPO at most {sme.single_ipo_pct_of_net_worth}% of net worth",
+         clause: EQ-SME-INTERNAL, threshold: {pct_of: bank_net_worth, pct: {param: sme.single_ipo_pct_of_net_worth}}}
+      - {rule_id: internal_limit_total_ipo, rule: "Total SME IPO subscriptions at most {sme.total_ipo_pct_of_net_worth}% of net worth",
+         clause: EQ-SME-INTERNAL, threshold: {pct_of: bank_net_worth, pct: {param: sme.total_ipo_pct_of_net_worth}}}
+      - {rule_id: regulatory_single_entity, inherit: mainboard}
+      - {rule_id: regulatory_aggregate_equity, inherit: mainboard}
+      - {rule_id: regulatory_investee_capital, inherit: mainboard}
+    attestations:
+      - {rule_id: policy_version_confirmed, inherit: mainboard}
+      - {rule_id: track_record, rule: "Good track record of at least {sme.track_record_years} years", clause: EQ-SME-OC-1,
+         evidence_fields: [incorporation_date]}
+      - {rule_id: no_material_litigation, inherit: mainboard}
+      - {rule_id: no_default, rule: "No default on obligations in the {sme.no_default_years} years before listing",
+         clause: EQ-SME-OC-1}
+      - {rule_id: listed_registered_exchange, inherit: mainboard}
+      - {rule_id: no_conflict_of_interest, inherit: mainboard}
+      - {rule_id: sast_not_triggered, inherit: mainboard}
+      - {rule_id: br_act_19_2, inherit: mainboard}
