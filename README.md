@@ -49,9 +49,11 @@ Folder names may vary slightly; VeriNote finds them by their `01`–`04` prefixe
 ## Running
 
 ```bash
-./verinote run            # ingest + parse the Tonbo package into runs/tonbo/ (gitignored)
+./verinote run            # ingest → parse/extract → reconcile, into runs/tonbo/ (gitignored)
 ./verinote ingest         # vault manifest only: SHA-256, type, source tier, confidentiality
-./verinote parse          # page text + OCR, RHP section map, source candidates, policy clause locations
+./verinote parse          # page text + OCR, RHP section map, RHP tables/text/narrative, source candidates
+./verinote reconcile      # one value per field and period: hierarchy, conflicts, unit checks, derived fields
+./verinote eval           # score against the local answer key (needs data/local/answer_key/, never committed)
 ```
 
 The first run OCRs the scanned policy extract and both price-band ads (about a minute). OCR output is cached by

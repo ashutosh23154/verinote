@@ -1,0 +1,86 @@
+# Deterministic RHP table extraction. Rows are rebuilt from word positions (extract/layout.py).
+# Each table: the RHP section to search, a title regex identifying its first page, how many following pages it
+# may continue onto, the unit caption regex, and the layout:
+#   period_columns  periods are columns (detected from the header: "June 30, 2026" then fiscal years)
+#   period_rows     periods are rows (row label is the period, e.g. "March 31, 2026"); `columns` names the cells
+#   kv              one value per row label
+# Row patterns are matched against the row label (case-insensitive, start of label). `take` picks a cell for kv rows.
+# Generic across Indian RHPs: titles follow SEBI ICDR / Ind AS wording; adjust patterns per document if needed.
+version: "0.1"
+tables:
+  - id: summary_pl
+    section: summary_financials
+    title: "summary of restated consolidated statement of profit and loss"
+    continue_pages: 1
+    layout: period_columns
+    rows:
+      revenue_from_operations: "revenue from operations$"
+      other_income: "other income$"
+      total_income: "total income$"
+      finance_costs: "finance costs$"
+      depreciation_amortisation: "depreciation and amorti[sz]ation"
+      profit_before_tax: "restated profit before tax"
+      pat: "restated profit for the (year|period)"
+  - id: summary_bs
+    section: summary_financials
+    title: "summary of restated consolidated statement of assets and liabilities"
+    continue_pages: 1
+    layout: period_columns
+    rows:
+      equity_share_capital: "-?equity share capital"
+      total_equity: "total equity$"
+      total_assets: "total assets$"
+      _long_term_borrowings: "-?long term borrowings"
+      _short_term_borrowings: "-?short term borrowings"
+    derived:
+      total_borrowings: {sum: [_long_term_borrowings, _short_term_borrowings],
+                         note: "Long-term + short-term borrowings (lease liabilities excluded)"}
+  - id: summary_cf
+    section: summary_financials
+    title: "summary of restated consolidated statement of cash flows"
+    continue_pages: 1
+    layout: period_columns
+    rows:
+      operating_cash_flow: "net cash (from|generated from|used in) operating activities"
+      cash_and_equivalents: "cash and cash equivalents at the end"
+  - id: eps
+    section: basis_for_offer_price
+    title: "basic and diluted earnings per equity share"
+    continue_pages: 0
+    layout: period_rows
+    columns: [eps_basic, eps_diluted]
+    unit: INR
+    weighted_average: null
+  - id: ronw
+    section: basis_for_offer_price
+    title: "return on net worth"
+    continue_pages: 0
+    layout: period_rows
+    columns: [ronw]
+    unit: percent
+    weighted_average: weighted_avg_ronw
+  - id: nav
+    section: basis_for_offer_price
+    title: "net asset value .{0,10}per equity share"
+    continue_pages: 0
+    layout: period_rows
+    columns: [nav_per_share]
+    unit: INR
+  - id: kpi
+    section: basis_for_offer_price
+    title: "details of our kpis"
+    continue_pages: 0
+    layout: period_columns
+    rows:
+      ebitda: "\\d+ ebitda\\s?\\(\\d+\\)"
+      roce: "\\d+ roce"
+  - id: industry_pe
+    section: basis_for_offer_price
+    title: "industry peer group p/e ratio"
+    continue_pages: 1
+    layout: kv
+    unit: x
+    rows:
+      industry_pe_high: "^highest$"
+      industry_pe_low: "^lowest$"
+      industry_pe_average: "^average$"

@@ -262,7 +262,11 @@ def parse_anchor(doc: DocumentRecord, pdf: ParsedPdf) -> tuple[list[ExtractedFie
         out.append(record(doc, pdf, "anchor_allocations", table, unit="table", period="OFFER", pdf_page=main[0].pdf_page,
                           quote=f"{len(main)} anchor investors; first: {main[0].investor}",
                           method=ExtractionMethod.TABLE, confidence=TEXT_LAYER_CONF,
-                          note=f"Rows on PDF pp. {main[0].pdf_page}-{main[-1].pdf_page}"))
+                          note=f"Rows on PDF pp. {main[0].pdf_page}-{main[-1].pdf_page}; {len(main)} investors, "
+                               f"{sum(r.shares for r in main):,} shares, ₹{sum((r.amount_inr for r in main), Decimal(0)):,} "
+                               f"in total (issuer TOTAL row: {totals.get('all', {}).get('shares', 0):,} shares); "
+                               f"mutual funds {totals.get('mutual_fund', {}).get('shares', 0):,} shares; "
+                               f"life insurers {totals.get('insurance', {}).get('shares', 0):,} shares."))
     # Issuer-stated sub-totals: authoritative for domestic MF participation (no name heuristics needed).
     summary = {}
     for m, page in idx.finditer(r"([\d,]+) Equity Shares \(i\.e\. ([\d.]+)% of the total allocation to Anchor "
@@ -478,8 +482,8 @@ def parse_rating(doc: DocumentRecord, pdf: ParsedPdf) -> list[ExtractedFieldReco
                   period="AS_OF"),
         _text_rec(doc, pdf, idx, "credit_rating_outlook", r"Long Term Rating Crisil [A-D]{1,3}[+-]?\s?/\s?(\w+)",
                   period="AS_OF"),
-        _text_rec(doc, pdf, idx, "credit_rating_instrument", r"assigned to (Bank Debt|bank facilities|Bank Loan Facilities)",
-                  period="AS_OF", transform=lambda s: "bank facilities"),
+        _text_rec(doc, pdf, idx, "credit_rating_instrument", r"Total (Bank Loan Facilities) Rated", period="AS_OF",
+                  transform=lambda s: "Bank loan facilities"),
         _text_rec(doc, pdf, idx, "credit_rating_date", r"^Rating Rationale (\w+ \d{1,2}, \d{4})", period="AS_OF",
                   transform=parse_date),
     )

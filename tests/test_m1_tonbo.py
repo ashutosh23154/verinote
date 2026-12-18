@@ -170,7 +170,7 @@ def test_rating_facts(tonbo_run):
     c = tonbo_run["candidates"]
     assert _field(c, "credit_rating_long_term").value == "Crisil BBB+"
     assert _field(c, "credit_rating_outlook").value == "Stable"
-    assert _field(c, "credit_rating_instrument").value == "bank facilities"
+    assert _field(c, "credit_rating_instrument").value == "Bank loan facilities"
     assert _field(c, "credit_rating_date").value == date(2026, 8, 14)
 
 

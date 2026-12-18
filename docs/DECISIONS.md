@@ -37,6 +37,11 @@ Clause: Investment Policy, item vi "Equity – IPO/FPO/OFS/QIB", row "Other limi
   (12,174,046 − 3,648,013) ÷ 57,282,100 = **14.88%**.
 - Status: PASS if both bases meet the threshold, CONDITIONAL if only the primary basis does, FAIL if neither.
   Tonbo passes on both. The note, the Excel and the policy sheet all use this same wording.
+- Quantified (18 Dec, M2): the lock-in-exempt AIF holdings are Yali Deeptech Fund I 2,400,000 and Tenacity Ventures
+  Fund–I 640,000 (RHP printed p. 127; exemption p. 121), neither selling. Counting them, free float is
+  (12,174,046 + 3,040,000) ÷ 57,282,100 = 26.56%, or 20.19% excluding anchor shares. These appear as information
+  beside the two floor bases above, which remain the policy-test figures. Locked-in shares after the offer:
+  57,282,100 − 12,174,046 − 3,040,000 = 42,068,054.
 - Why not post-issue public shareholding (about 85% for Tonbo)? It counts locked-in pre-IPO investors as
   "public", which the policy explicitly excludes.
 
@@ -193,3 +198,24 @@ defines it. Where a ratio has an issuer definition, VeriNote uses it and states 
 **D33. P/E is shown on the issuer's basis and on a computed basis (T, 18 Dec).** Issuer basis: price ÷ reported
 diluted EPS (₹8.88), which reproduces the ad's 78.83 / 74.89. Computed basis: price ÷ (PAT ÷ post-issue shares) =
 78.81 / 74.87, the basis the sample uses. Both are shown with their formulas; the policy engine uses neither.
+
+**D34. Derived fields are computed in code with lineage (T, 18 Dec).** Values the RHP implies but does not print are
+derived after reconciliation, never extracted by guesswork: post-offer promoter holding = promoter + promoter group
+pre-offer − shares they offer (8,342,600); locked-in shares as in D4; shareholder reservation = 0 because The Offer
+table lists only an employee reservation. Each derived record cites every input and states its formula.
+
+**D35. Data-quality flags found in the RHP are surfaced, not corrected (T, 18 Dec).** Risk factor 3 states the
+top ten suppliers were 164.00% of total expenses for one period: impossible as written. VeriNote quotes it with its
+page and flags it for the reviewer; it is never used in a calculation.
+
+**D36. How field accuracy is scored (T, 18 Dec).** `./verinote eval` compares reconciled fields with the local
+answer key and reports, *against an AI-verified, human-spot-checked key*:
+- value fields: exact match within ±0.0105 in the key's unit (D31); critical fields reported separately;
+- qualitative fields (strengths, risks, peers, litigation…): found at the key's page (±1) and containing every
+  quantity the key quotes; wording is not scored;
+- abstention: rows the key marks absent from the sources score only if VeriNote reports them missing;
+- internal figures are approved inputs, scored on presence and provenance flags, not as extraction.
+Caveats we state with the number: the key and the extractor were produced by the same AI model (shared-blind-spot
+risk, D30), and extraction was developed on this same document, so the score is a development-set score until a
+human spot-check and a second IPO are run. One key row (locked-in shares) was corrected during M2 when building the
+derivation surfaced the AIF lock-in exemption; the change is logged in the key's note column.

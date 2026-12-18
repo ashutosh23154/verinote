@@ -83,6 +83,16 @@ def parse_case(run_dir: Path) -> dict[str, Any]:
                 {k: {"title": s.title, "start_pdf": s.start_pdf, "end_pdf": s.end_pdf,
                      "start_printed": pdf.label(s.start_pdf), "verified": s.verified} for k, s in sections.items()},
                 indent=2), encoding="utf-8")
+            from ..extract.rhp_tables import extract_rhp_tables
+            from ..extract.rhp_text import extract_rhp_text
+
+            t_recs, t_issues = extract_rhp_tables(doc, pdf, sections)
+            x_recs, x_issues = extract_rhp_text(doc, pdf, sections)
+            from ..extract.rhp_narrative import extract_rhp_narrative
+
+            n_recs, n_issues = extract_rhp_narrative(doc, pdf, sections)
+            recs = t_recs + x_recs + n_recs
+            entry["extraction_issues"] = t_issues + x_issues + n_issues
             missing = missing_required(sections)
             entry["sections"] = len(sections)
             entry["sections_unverified"] = [k for k, s in sections.items() if not s.verified]

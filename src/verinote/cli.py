@@ -1,6 +1,6 @@
 """VeriNote command line. Usage: ./verinote <command> [--case tonbo]
 
-Commands available so far: ingest, parse, run (ingest + parse). Later milestones add extract, calc, policy,
+Commands available so far: ingest, parse (incl. RHP extraction), reconcile, run (all of them in order). Later milestones add extract, calc, policy,
 generate and eval; `run` will chain all of them.
 """
 
@@ -44,15 +44,55 @@ def _parse(case: str) -> None:
         print(f"  ! {issue}")
 
 
+def _reconcile(case: str) -> None:
+    from .parse.run import load_candidates
+    from .reconcile import Reconciler, write_reconciled
+
+    t = time.perf_counter()
+    run_dir = RUNS_DIR / case
+    rec = Reconciler()
+    resolved, supp = rec.run(load_candidates(run_dir))
+    write_reconciled(run_dir, resolved, supp, rec.exceptions)
+    by: dict[str, int] = {}
+    for r in resolved:
+        by[r.validation_status.value] = by.get(r.validation_status.value, 0) + 1
+    crit = sum(1 for e in rec.exceptions if e.blocks_conclusion)
+    print(f"reconcile: {len(resolved)} field values ({', '.join(f'{v} {k}' for k, v in sorted(by.items()))}); "
+          f"{len(rec.exceptions)} exceptions, {crit} blocking, in {time.perf_counter() - t:.1f}s")
+
+
+def _eval(case: str) -> None:
+    """Score against the local answer key (gitignored); writes runs/<case>/eval_fields.json, prints totals only."""
+    import json
+
+    from .evaluate import KEY_PATH, evaluate_fields
+    from .reconcile import load_fields_jsonl
+
+    if not KEY_PATH.exists():
+        print(f"eval: no answer key at {KEY_PATH} (local only); skipped")
+        return
+    res = evaluate_fields(load_fields_jsonl(RUNS_DIR / case))
+    (RUNS_DIR / case / "eval_fields.json").write_text(json.dumps(res, indent=1, default=str), encoding="utf-8")
+    print(f"eval ({res['summary']['label']}):")
+    for k, v in res["summary"].items():
+        if isinstance(v, dict):
+            print(f"  {k:24s} {v['correct']}/{v['n']} = {v['pct']}%")
+    print(f"  citation coverage        {res['summary']['citation_coverage_pct']}%")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="verinote", description=__doc__.splitlines()[0])
-    ap.add_argument("command", choices=["ingest", "parse", "run"])
+    ap.add_argument("command", choices=["ingest", "parse", "reconcile", "eval", "run"])
     ap.add_argument("--case", default="tonbo")
     args = ap.parse_args(argv)
     if args.command in ("ingest", "run"):
         _ingest(args.case)
     if args.command in ("parse", "run"):
         _parse(args.case)
+    if args.command in ("reconcile", "run"):
+        _reconcile(args.case)
+    if args.command == "eval":
+        _eval(args.case)
     return 0
 
 

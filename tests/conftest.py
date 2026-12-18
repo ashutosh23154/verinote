@@ -37,3 +37,14 @@ def tonbo_run(tmp_path_factory):
     docs = ingest("tonbo", run_dir)
     report = parse_case(run_dir)
     return {"dir": run_dir, "docs": docs, "report": report, "candidates": load_candidates(run_dir)}
+
+
+@pytest.fixture(scope="session")
+def tonbo_reconciled(tonbo_run):
+    """Reconcile the session's parsed candidates (M2)."""
+    from verinote.reconcile import Reconciler
+
+    rec = Reconciler()
+    resolved, supp = rec.run(tonbo_run["candidates"])
+    by = {(r.field_name, r.period): r for r in resolved}
+    return {"resolved": resolved, "supplementary": supp, "exceptions": rec.exceptions, "by": by}
