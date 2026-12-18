@@ -106,31 +106,18 @@ def _policy(case: str) -> None:
 
 
 def _attest(case: str, rule_id: str, by: str, reason: str) -> int:
-    import json
-    from datetime import UTC, datetime
+    from .review import ReviewError, attest
 
-    from .audit import AuditLog
-    from .catalogue import load_policy
-
-    valid = {a["rule_id"] for p in load_policy()["profiles"].values() for a in p.get("attestations", [])}
-    if rule_id not in valid:
-        print(f"attest: unknown attestation '{rule_id}'. Valid: {', '.join(sorted(valid))}")
+    try:
+        res = attest(case, rule_id, by, reason)
+    except ReviewError as e:
+        print(f"attest: {e}")
         return 2
-    if not by or not reason:
-        print("attest: --by and --reason are required (who confirms, and on what evidence)")
-        return 2
-    run_dir = RUNS_DIR / case
-    path = run_dir / "attestations.json"
-    data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    before = data.get(rule_id)
-    data[rule_id] = {"by": by, "at": datetime.now(UTC).isoformat(), "note": reason}
-    path.write_text(json.dumps(data, indent=1), encoding="utf-8")
-    AuditLog(run_dir / "audit.jsonl").append(by, "ATTEST", target=f"policy:{rule_id}", before_value=before,
-                                            after_value=data[rule_id], reason=reason)
-    print(f"attest: {rule_id} confirmed by {by}; audit event appended")
-    _policy(case)
+    s = res["summary"]
+    print(f"attest: {rule_id} confirmed by {by}; audit event appended; outputs regenerated as v{res['version']}")
+    print(f"  overall: {s['overall']} (if unblocked: {s['status_if_unblocked']}); "
+          f"attestations pending: {s['attestations']['pending']}")
     return 0
-
 
 def _generate(case: str) -> None:
     import json
@@ -199,11 +186,13 @@ def _eval(case: str) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="verinote", description=__doc__.splitlines()[0])
-    ap.add_argument("command", choices=["ingest", "parse", "reconcile", "calc", "policy", "generate", "eval", "attest", "run"])
+    ap.add_argument("command", choices=["ingest", "parse", "reconcile", "calc", "policy", "generate", "eval", "attest", "review", "run"])
     ap.add_argument("rule_id", nargs="?", help="for attest: the attestation rule id")
     ap.add_argument("--case", default="tonbo")
     ap.add_argument("--by", help="for attest: reviewer name")
     ap.add_argument("--reason", help="for attest: evidence / reason")
+    ap.add_argument("--demo", action="store_true", help="for review: mask internal bank figures")
+    ap.add_argument("--port", type=int, default=8501, help="for review: port")
     args = ap.parse_args(argv)
     if args.command in ("ingest", "run"):
         _ingest(args.case)
@@ -219,6 +208,15 @@ def main(argv: list[str] | None = None) -> int:
         _generate(args.case)
     if args.command == "eval":
         _eval(args.case)
+    if args.command == "review":
+        import os
+        import subprocess
+        from pathlib import Path
+
+        env = dict(os.environ, VERINOTE_CASE=args.case, VERINOTE_DEMO="1" if args.demo else "0")
+        app = Path(__file__).parent / "ui" / "app.py"
+        return subprocess.call([sys.executable, "-m", "streamlit", "run", str(app), "--server.port", str(args.port),
+                                "--server.headless", "true", "--browser.gatherUsageStats", "false"], env=env)
     if args.command == "attest":
         return _attest(args.case, args.rule_id or "", args.by or "", args.reason or "")
     return 0

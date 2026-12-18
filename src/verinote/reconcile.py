@@ -291,7 +291,14 @@ def load_fields_jsonl(run_dir: Path, name: str = "fields.jsonl") -> list[Extract
         return [ExtractedFieldRecord.model_validate_json(x) for x in fh if x.strip()]
 
 
-def load_all_values(run_dir: Path) -> list[ExtractedFieldRecord]:
-    """Catalogue fields plus supplementary helper values (e.g. total liabilities for identity checks)."""
+def load_all_values(run_dir: Path, apply_overrides: bool = True) -> list[ExtractedFieldRecord]:
+    """Catalogue fields plus supplementary helper values (e.g. total liabilities for identity checks).
+
+    With apply_overrides (default) reviewer overrides are layered on top: these are the effective values every
+    downstream step uses. Pass False to get the values exactly as extracted.
+    """
+    from .overrides import apply, load_overrides
+
     extra = load_fields_jsonl(run_dir, "supplementary.jsonl") if (run_dir / "supplementary.jsonl").exists() else []
-    return load_fields_jsonl(run_dir) + extra
+    values = load_fields_jsonl(run_dir) + extra
+    return apply(values, load_overrides(run_dir)) if apply_overrides else values

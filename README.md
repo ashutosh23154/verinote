@@ -58,6 +58,7 @@ Folder names may vary slightly; VeriNote finds them by their `01`–`04` prefixe
 ./verinote generate       # IPO Working (.xlsx, live formulas), IC Note (.docx), exception report (.md)
 ./verinote attest track_record --by "Name" --reason "evidence"   # reviewer confirmation, audited
 ./verinote eval           # score against the local answer key (needs data/local/answer_key/, never committed)
+./verinote review         # reviewer screen at http://localhost:8501 (add --demo to mask internal bank figures)
 ```
 
 The first run OCRs the scanned policy extract and both price-band ads (about a minute). OCR output is cached by
@@ -66,6 +67,35 @@ file checksum, so later runs take a few seconds. `./verinote` sets `PYTHONPATH` 
 Tests: `.venv/bin/pytest`. Tests that need the confidential case package are skipped automatically when `data/`
 is absent.
 
-## Architecture, sample run, results, limitations, responsible AI
+## Review screen (task 6)
 
-*TBD (M1–M6).*
+`./verinote review` opens the Streamlit reviewer screen. Every action needs a reviewer name and a reason, is
+written to the hash-chained audit log, recomputes metrics and policy tests, and regenerates the IPO Working, IC
+Note and exception report as a new version.
+
+| Screen | What the reviewer does |
+|---|---|
+| Overview | Overall policy status (and status if unblocked), blockers, valuation at the band, allotment scenarios |
+| Fields & sources | Every value with status, confidence and exception badges; select one to see its source page with the value boxed; override with a reason, or revert |
+| Policy | Every rule with clause, threshold and actual; confirm qualitative conditions with evidence |
+| Versions | Who changed what and why; field, metric and policy diff between any two versions; approve a version |
+| Audit | The full event log, **Verify chain**, and a tamper test that edits a scratch copy and shows the break |
+
+**Demo mode** (`--demo`, or the sidebar toggle) masks bank-internal figures (exposure, net worth, limits,
+allocation, holdings) and hides page images of non-public documents, for screenshots that go into this public
+repository. Every image committed under `docs/screenshots/` is OCR-scanned by the public-safety check against the
+local denylist.
+
+![Click-to-source](docs/screenshots/02_fields_click_to_source.png)
+
+## Architecture, sample run, results, limitations
+
+*TBD (M6).*
+
+## Responsible AI and tooling
+
+VeriNote prepares and checks; the Investment Committee decides. It never recommends investing or not investing,
+and the recommendation fields are left blank for humans. All arithmetic is done in code, and every material fact
+carries its source and page.
+
+Built with AI-assisted tooling (Claude Code); all code and outputs are reviewed by the team.

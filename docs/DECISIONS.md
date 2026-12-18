@@ -267,3 +267,21 @@ number in the prose must match a value cited in the same section; numbers that a
 field (policy thresholds from the brief, unit definitions, counts, verbatim quotes) are declared per paragraph,
 not globally. Completeness = populated sections ÷ the 21 sections that are not committee-only; the
 Recommendation and sign-off sections are always blank and reported separately. Tonbo: 21/21, 0 guardrail flags.
+
+**D45. Review actions and versions (T, 19 Dec).** Overrides live in `runs/<case>/overrides.json`, keyed by field and
+period. The extracted record is never changed: effective values are the extracted values with overrides layered on
+top (status OVERRIDDEN, the extracted value and reason kept in the note). Calculations, policy, the IC Note and
+the exception report read effective values; the IPO Working shows extracted, override and effective side by side.
+Every override, revert, confirmation and approval appends an audit event and (except approval) creates a new
+version, snapshotted under `runs/<case>/versions/vN/` so any two versions can be diffed (fields, metrics, policy,
+overall status). A reason of at least a few words and a reviewer name are mandatory. Tables and lists cannot be
+overridden in the UI; the reviewer corrects the source rows instead. "Approve" records that a reviewer approved the
+draft for the committee; it is not an investment decision.
+
+**D46. Demo mode and screenshot safety (T, 19 Dec).** Masking has two layers so one mistake cannot leak a value:
+structural (internal fields, metrics derived from bank figures, limit/holding actuals and internal thresholds,
+page images of confidential or licensed documents) and a scrub of every displayed string against the local
+denylist. The scrub can over-mask a public number that happens to equal a denylisted one (seen once in the
+version-diff screenshot); we accept that. Committed images are allowed only under `docs/screenshots/` and
+`docs/img/`, and the public-safety check OCRs each one against the denylist (verified with a planted term).
+

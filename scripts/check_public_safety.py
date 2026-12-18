@@ -35,6 +35,37 @@ BINARY_ALLOW = {
 }
 BINARY_SUFFIXES = {".pdf", ".xlsx", ".xlsm", ".xls", ".docx", ".doc", ".pptx", ".ppt"}
 FORBIDDEN_PREFIXES = ("data/", "runs/", "outputs/", "eval/private/")
+IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
+IMAGE_DIRS = ("docs/screenshots/", "docs/img/")  # images are allowed only here, and are OCR-scanned
+
+
+def ocr_text(data: bytes) -> str | None:
+    """Text in an image via Tesseract (eng), or None if Tesseract is unavailable."""
+    import shutil
+    import tempfile
+
+    if not shutil.which("tesseract"):
+        return None
+    with tempfile.NamedTemporaryFile(suffix=".png") as fh:
+        fh.write(data)
+        fh.flush()
+        r = subprocess.run(["tesseract", fh.name, "-", "-l", "eng"], check=False, capture_output=True, text=True)
+    return r.stdout if r.returncode == 0 else None
+
+
+def check_image(rel: str, data: bytes, terms, patterns, problems: list[str]) -> None:
+    if not rel.startswith(IMAGE_DIRS):
+        problems.append(f"{rel}: image outside {IMAGE_DIRS} (images there are OCR-checked)")
+        return
+    text = ocr_text(data)
+    if text is None:
+        problems.append(f"{rel}: cannot OCR-check image (install tesseract)")
+        return
+    norm = normalise(text)
+    for term, rx in patterns:
+        if rx.search(norm):
+            problems.append(f"{rel}: OCR text contains a denylisted internal/sample value "
+                            f"(term #{terms.index(term) + 1})")
 SECRET_PATTERNS = [
     re.compile(r"sk-[A-Za-z0-9_\-]{20,}"),  # OpenAI / Anthropic style keys
     re.compile(r"AKIA[0-9A-Z]{16}"),  # AWS access key id
@@ -131,6 +162,12 @@ def main() -> int:
         blobs = history_blobs()
         for commit, rel, blob in blobs:
             data = subprocess.run(["git", "cat-file", "-p", blob], cwd=REPO, capture_output=True, check=True).stdout
+            if Path(rel).suffix.lower() in IMAGE_SUFFIXES:
+                before = len(problems)
+                check_image(rel, data, terms, patterns, problems)
+                for i in range(before, len(problems)):
+                    problems[i] = f"[{commit}] {problems[i]}"
+                continue
             try:
                 raw = data.decode("utf-8")
             except UnicodeDecodeError:
@@ -161,6 +198,9 @@ def main() -> int:
         if path.suffix.lower() in BINARY_SUFFIXES:
             if rel not in BINARY_ALLOW:
                 problems.append(f"{rel}: office/PDF binary not on the allowlist")
+            continue
+        if path.suffix.lower() in IMAGE_SUFFIXES:
+            check_image(rel, path.read_bytes(), terms, patterns, problems)
             continue
         if rel in SKIP_SELF:
             continue
