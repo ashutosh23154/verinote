@@ -179,9 +179,10 @@ def test_cme_matches_local_approved_input(tonbo_run):
 
     cme = _field(tonbo_run["candidates"], "cme_outstanding")
     assert cme.unit == "INR_crore" and cme.citation.section.startswith("slide")
-    approved = load_approved_inputs()
-    if "cme_outstanding" in approved and approved["cme_outstanding"].value is not None:
-        assert Decimal(str(cme.value)) == Decimal(str(approved["cme_outstanding"].value))
+    approved = load_approved_inputs().inputs
+    if approved.get("cme_outstanding") is None or approved["cme_outstanding"].value is None:
+        pytest.skip("no local approved CME figure to compare against")
+    assert Decimal(str(cme.value)) == Decimal(str(approved["cme_outstanding"].value))
 
 
 # ------------------------------------------------------------------ policy extract (OCR)

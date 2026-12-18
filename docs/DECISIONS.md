@@ -170,3 +170,26 @@ clause sentence is read from the scan into the run folder, shown beside its rule
 **D29. Application sizing reference (P, 18 Dec).** VeriNote shows the maximum permissible QIB bid (quantity and
 value at the cap price, from the NSE post-anchor page) as a reference for sizing. The proposed application amount
 remains a reviewer input.
+
+## Evaluation
+
+**D30. How the answer key was built, and how results are labelled (T, 18 Dec).** The team could not do the manual
+verification in time, so Claude did a first pass directly from the source documents (page text read by hand, not
+through VeriNote's extractors). It recorded value, printed page, PDF page and a short quote per row, tagged
+`verified_by: claude_independent`. A team member then spot-checks the most critical rows against the PDFs. Every
+accuracy figure in `eval/results.md` is labelled **"against an AI-verified, human-spot-checked key"**. Risk: the same
+model family wrote the pipeline and the key, so a shared misreading would not show up as an error. The human
+spot-check and the arithmetic cross-checks inside the documents (identities, totals) are the mitigation.
+
+**D31. Display rounding tolerance of ₹0.01 crore (T, 18 Dec).** The sample truncates when it converts ₹ million
+to ₹ crore (e.g. 360.08 mn → 36.00 cr, not 36.01). VeriNote rounds half-up for display only and keeps unrounded
+values for every calculation. An extracted value matches the key if it agrees within 0.01 in the key's unit;
+calculated metrics must agree within 0.0105 absolute or 1 part in a million.
+
+**D32. PAT margin uses total income, the RHP's certified definition (T, 18 Dec).** The RHP's KPI table defines PAT
+margin as PAT ÷ total income, and the sample follows it. EBITDA margin uses revenue from operations, also as the RHP
+defines it. Where a ratio has an issuer definition, VeriNote uses it and states the formula next to the number.
+
+**D33. P/E is shown on the issuer's basis and on a computed basis (T, 18 Dec).** Issuer basis: price ÷ reported
+diluted EPS (₹8.88), which reproduces the ad's 78.83 / 74.89. Computed basis: price ÷ (PAT ÷ post-issue shares) =
+78.81 / 74.87, the basis the sample uses. Both are shown with their formulas; the policy engine uses neither.

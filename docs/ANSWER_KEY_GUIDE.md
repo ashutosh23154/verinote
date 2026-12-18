@@ -14,3 +14,10 @@ in which every value has been found by a person in a primary source, with its pa
    anywhere gets `NOT_IN_SOURCE`.
 5. Never paste values from this workbook into the repo, chat tools or slides without checking with the lead:
    internal bank figures stay masked in anything public.
+
+## First pass done by Claude (18 Dec)
+
+All rows now carry a value, page and quote from a direct read of the sources, tagged `verified_by:
+claude_independent` (D30). Human job now: spot-check the highest-risk rows against the PDF pages, then set
+`verified_by` to your initials on each row you confirm and correct any row you disagree with (add a note). Results
+must say "against an AI-verified, human-spot-checked key".

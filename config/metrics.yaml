@@ -19,7 +19,8 @@ metrics:
      unit: INR_crore, per_price: true, period: latest_fy}
   - {id: eps_computed, formula: "pat × 1e7 ÷ post_issue_shares", unit: INR, period: latest_fy,
      note: "Cross-check against RHP diluted EPS; P/E uses RHP diluted EPS when present."}
-  - {id: pe, formula: "price ÷ eps_diluted", unit: x, per_price: true, period: latest_fy}
+  - {id: pe, formula: "price ÷ eps_diluted", unit: x, per_price: true, period: latest_fy,
+     note: "Issuer basis (reported diluted EPS), as printed in the price-band ad. Also shown on EPS computed from PAT ÷ post-issue shares."}
   - {id: pb, formula: "market_cap_post ÷ (total_equity + fresh_issue_proceeds)", unit: x, per_price: true, period: latest_fy,
      note: "OFS proceeds go to sellers, not the company, so they never add to net worth."}
   - {id: ev_ebitda, formula: "enterprise_value ÷ ebitda", unit: x, per_price: true, period: latest_fy}
@@ -31,7 +32,8 @@ metrics:
 
   # ---------------------------------------------------------------- financial analysis (each restated period)
   - {id: ebitda_margin, formula: "ebitda ÷ revenue_from_operations", unit: fraction, per_period: true}
-  - {id: pat_margin, formula: "pat ÷ revenue_from_operations", unit: fraction, per_period: true}
+  - {id: pat_margin, formula: "pat ÷ total_income", unit: fraction, per_period: true,
+     note: "RHP KPI definition (Basis for Offer Price, KPI note 8): PAT over total income, not revenue."}
   - {id: revenue_growth_yoy, formula: "revenue_t ÷ revenue_(t−1) − 1", unit: fraction, per_period: true,
      note: "Stub periods are NON_COMPARABLE with full years."}
   - {id: revenue_cagr, formula: "(revenue_last_fy ÷ revenue_first_fy)^(1 ÷ years) − 1", unit: fraction}
