@@ -10,8 +10,11 @@ hash-chained audit trail. **It never recommends an investment decision.** Refere
 
 Built by team BaseCase (IIIT Delhi) for AU Small Finance Bank's AUreka hackathon, Theme 2.
 
-> Status: prototype under construction (milestone M0: foundations). Sections marked *TBD* are filled as
-> milestones land.
+> Status: working prototype, end to end on the reference case. Results: [eval/results.md](eval/results.md).
+
+**Quick start:** after [Setup](#setup) and [placing the data](#where-to-place-data-files), run
+`./verinote run` (the first-draft IPO Working, IC Note and exception report in about 7 s once OCR is cached),
+then `./verinote review --demo`.
 
 ## Setup
 
@@ -88,14 +91,121 @@ local denylist.
 
 ![Click-to-source](docs/screenshots/02_fields_click_to_source.png)
 
-## Architecture, sample run, results, limitations
+## Architecture
 
-*TBD (M6).*
+```mermaid
+flowchart LR
+    subgraph IN["Inputs (vault, checksummed)"]
+        RHP["RHP (554 pp)"]
+        EX["NSE pages, anchor letter,<br/>price-band ads (OCR)"]
+        POL["Investment Policy scan (OCR),<br/>CME summary, rating"]
+    end
+    subgraph CORE["Deterministic core (no LLM arithmetic)"]
+        P["Parse<br/>text, tables, OCR,<br/>RHP section map"]
+        X["Extract<br/>field catalogue,<br/>units from captions"]
+        R["Reconcile<br/>source hierarchy,<br/>conflicts → exceptions"]
+        C["Calculate<br/>141 metrics in Decimal,<br/>formula + lineage"]
+        PO["Policy engine<br/>YAML rules + clauses,<br/>PASS/FAIL/CONDITIONAL/<br/>MANUAL_REVIEW"]
+    end
+    subgraph OUT["Outputs"]
+        XL["IPO Working (.xlsx)<br/>live formulas"]
+        IC["IC Note (.docx)<br/>cited, guardrailed"]
+        ER["Exception report"]
+    end
+    subgraph HUM["Human review"]
+        UI["Review screen<br/>click-to-source, override,<br/>confirm, approve, diff"]
+        AU[("Hash-chained<br/>audit log + versions")]
+    end
+    IN --> P --> X --> R --> C --> PO --> OUT
+    OUT --> UI
+    UI -- "override / confirm<br/>(reason required)" --> R
+    UI --> AU
+    LLM["Optional LLM<br/>(narrative only,<br/>quote-verified)"] -.-> IC
+```
+
+Every value is an `ExtractedFieldRecord` (value, unit, period, source file, page, quote, confidence, validation
+status). Every metric is a `CalculatedMetricRecord` with its formula and inputs. Every rule is a
+`ComplianceTestRecord` with its clause. Every change is an `AuditEvent`. These are the brief's five schemas,
+plus helper fields. The LLM is optional: the whole pipeline runs with no API key.
+
+## Results on the reference case
+
+Accuracy is measured against an AI-verified, human-spot-checked key; details and caveats are in
+[eval/results.md](eval/results.md).
+
+| Measure | Result |
+|---|---|
+| Field extraction (value fields / critical) | 122/122 · 38/38 |
+| Hand-checked metrics / Excel-vs-Python parity | 32/32 exact · 138/138 formulas |
+| Citation coverage | 100% (missing values flagged, never invented) |
+| IC note sections populated | 21/21 (+2 committee-only sections left blank) |
+| Policy | 7 mandatory checks + 5 limits tested, 9 qualitative conditions routed to reviewers; overall BLOCKED_MANUAL_REVIEW (CONDITIONAL once unblocked) |
+| First-draft time | 108.5 s cold (OCR), 6.6 s warm; each reviewer action ≈ 1 s |
+
+## Known limitations
+
+- Developed and measured on one IPO (Tonbo). Generalisation to other RHP layouts has not been measured yet.
+- Bank-internal figures (net worth, existing exposures, proposed amount) are not in the case package. They are
+  tagged as sample-derived or reviewer estimates, and every limit computed from them is flagged until the bank
+  supplies approved figures.
+- Six fields are genuinely missing from the package (for example NAV for FY2024/FY2025, subscription data,
+  defence-sector exposure, the RBI defaulter list). They are flagged, and two of them block the conclusion.
+- OCR of scanned ads is accepted only when the ad's own arithmetic confirms it. An ad without enough figures to
+  cross-check would leave those values for review.
+- The IPO Working passes an independent formula recalculation but has not yet been opened in Microsoft Excel
+  itself.
+- The review screen is a single-user prototype: reviewer identity is typed in, not taken from a bank login.
+  Production would use SSO and role-based access (see below).
+
+## Deployment, cost and security (how the bank would run it)
+
+**Shape.** A small, mostly batch workload. One IPO note means a few minutes of CPU, mostly OCR. No GPU is
+needed, and no LLM is needed.
+
+```mermaid
+flowchart LR
+    U["DCM analyst<br/>(bank SSO)"] --> ALB["Internal load balancer<br/>(private subnets)"]
+    ALB --> UI["Review screen<br/>ECS Fargate service"]
+    UI --> Q["Job queue (SQS)"] --> W["Pipeline worker<br/>ECS Fargate task"]
+    W --> S3[("S3: documents + outputs<br/>SSE-KMS, versioned")]
+    UI --> DB[("RDS PostgreSQL<br/>versions, overrides, audit")]
+    DB --> WORM[("S3 Object Lock<br/>daily audit export (WORM)")]
+    W -. optional .-> BR["LLM in-region<br/>(e.g. Bedrock), narrative only"]
+```
+
+- **Region:** AWS Mumbai (ap-south-1) or Hyderabad (ap-south-2), so data stays in India.
+- **Network:** everything in private subnets. VPC endpoints for S3, SQS and the other AWS services; no
+  internet egress (market data comes from date-stamped snapshots, never live scraping).
+- **Identity:** the bank's SSO (SAML/OIDC) in front of the review screen. Roles: analyst (override, confirm),
+  checker (approve), auditor (read-only plus chain verification). The reviewer name in every audit event comes
+  from the login.
+- **Data protection:** S3 and RDS encrypted with customer-managed KMS keys; bucket versioning; least-privilege
+  IAM per task; Secrets Manager for any optional LLM key; CloudTrail and CloudWatch logs.
+- **Audit:** the hash chain is kept in PostgreSQL, and a daily export goes to S3 Object Lock in compliance mode,
+  so nobody can rewrite history, not even administrators.
+- **Scaling:** one Fargate task per IPO job, so many IPOs in a busy week simply run in parallel. Workers scale
+  to zero when idle.
+
+**Rough cost** (on-demand list prices, rounded and approximate; check with the AWS Pricing Calculator):
+
+| Item | Assumption | Approx. cost |
+|---|---|---|
+| Pipeline run per IPO note | Fargate 2 vCPU / 4 GB for ~5 min, including OCR | **< US$0.02** (about ₹1–2) |
+| Storage per IPO | ~100 MB of documents and outputs in S3 | < US$0.01 per month |
+| Always-on platform | Review service (0.5 vCPU), small PostgreSQL, internal load balancer, VPC endpoints, logs | ≈ US$100–150 per month in total |
+| Optional LLM narrative | Only if the bank turns it on; priced per token by the chosen model | Variable; zero by default |
+
+At dozens of IPOs a year, the platform's fixed cost is what counts, and it is small next to the analyst time
+saved. The default configuration sends nothing to any third-party AI service.
 
 ## Responsible AI and tooling
 
 VeriNote prepares and checks; the Investment Committee decides. It never recommends investing or not investing,
 and the recommendation fields are left blank for humans. All arithmetic is done in code, and every material fact
-carries its source and page.
+carries its source and page. Missing data is flagged, never invented. Disagreeing sources are never resolved
+silently: a reviewer chooses, with a reason. The optional LLM writes narrative only, sees only public material,
+and any number it writes that cannot be traced to a cited value is flagged. Bank-internal and licensed data never
+leave the bank's environment, and none of it is in this public repository (a pre-commit check enforces this,
+including OCR of committed screenshots).
 
 Built with AI-assisted tooling (Claude Code); all code and outputs are reviewed by the team.

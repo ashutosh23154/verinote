@@ -1,0 +1,60 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#fff;font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;color:#1d2433}
+.wrap{width:1800px;height:960px;padding:40px 50px;box-sizing:border-box;position:relative}
+h1{margin:0 0 6px;font-size:38px;color:#1F3864}
+.sub{font-size:19px;color:#5a6475;margin-bottom:30px}
+.row{display:flex;align-items:stretch;gap:0}
+.col{display:flex;flex-direction:column;gap:14px}
+.box{border-radius:12px;padding:14px 16px;font-size:17px;line-height:1.35;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.box b{display:block;font-size:19px;margin-bottom:4px}
+.in{background:#EEF3FA;border:2px solid #9DB4D8;width:250px}
+.core{background:#F3F6EC;border:2px solid #A9C27A;width:196px;min-height:132px}
+.out{background:#FFF6E8;border:2px solid #E7B66B;width:250px;min-height:84px}
+.hum{background:#F7EEF7;border:2px solid #C49AC4}
+.arrow{display:flex;align-items:center;justify-content:center;width:38px;font-size:30px;color:#7b8494}
+.group{border:2px dashed #c8ced8;border-radius:16px;padding:16px 14px 14px;position:relative}
+.glabel{position:absolute;top:-13px;left:16px;background:#fff;padding:0 8px;font-size:15px;font-weight:700;color:#5a6475;letter-spacing:.04em;text-transform:uppercase}
+.corerow{display:flex;align-items:center}
+.foot{position:absolute;bottom:34px;left:50px;right:50px;display:flex;gap:18px}
+.pill{flex:1;background:#1F3864;color:#fff;border-radius:10px;padding:12px 16px;font-size:16px;line-height:1.35}
+.pill b{color:#FFD58A}
+.loop{margin-top:26px;display:flex;justify-content:center}
+.llm{background:#fff;border:2px dashed #999;color:#555;width:250px}
+</style></head><body><div class="wrap">
+<h1>VeriNote architecture</h1>
+<div class="sub">Every number traced to its page · every policy rule tested · every decision left to a human</div>
+<div class="row">
+ <div class="group"><div class="glabel">Inputs (vault)</div><div class="col">
+  <div class="box in"><b>RHP</b>554 pages · restated financials, offer structure, shareholding</div>
+  <div class="box in"><b>Exchange &amp; anchor</b>NSE pages, anchor letter, price-band ads (OCR, English + Hindi)</div>
+  <div class="box in"><b>Bank &amp; rating</b>Investment Policy scan (OCR), CME summary, rating rationale</div>
+  <div class="box in" style="font-size:15px">SHA-256 checksum · source tier · confidentiality · owner · timestamp</div>
+ </div></div>
+ <div class="arrow">➜</div>
+ <div style="display:flex;flex-direction:column;gap:22px">
+  <div class="group"><div class="glabel">Deterministic core — no LLM arithmetic</div>
+   <div class="corerow">
+    <div class="box core"><b>Parse</b>Text, tables, OCR; section map from the RHP's own TOC; printed pages</div><div class="arrow">➜</div>
+    <div class="box core"><b>Extract</b>Field catalogue; units only from table captions; verbatim quote + page</div><div class="arrow">➜</div>
+    <div class="box core"><b>Reconcile</b>Source hierarchy; ×10/×100/×1,000 checks; conflicts → exceptions</div><div class="arrow">➜</div>
+    <div class="box core"><b>Calculate</b>141 metrics in Python Decimal; formula, inputs, lineage</div><div class="arrow">➜</div>
+    <div class="box core"><b>Policy</b>YAML rules + clause refs; PASS / FAIL / CONDITIONAL / MANUAL_REVIEW</div>
+   </div></div>
+  <div style="text-align:center;font-size:28px;color:#7b8494;margin:-12px 0 -12px">⬇</div>
+  <div class="group"><div class="glabel">Outputs</div><div class="corerow" style="gap:16px">
+   <div class="box out"><b>IPO Working (.xlsx)</b>Live formulas on named inputs; extracted / override / effective</div>
+   <div class="box out"><b>IC Note (.docx)</b>Inline citations [RHP p. N]; number guardrail; recommendation blank</div>
+   <div class="box out"><b>Exception report</b>Blockers, conflicts, missing data, unapproved inputs</div>
+   <div class="box llm"><b>Optional LLM</b>Narrative only, public material, quote-verified; runs without a key</div>
+  </div></div>
+  <div style="text-align:center;font-size:28px;color:#7b8494;margin:-12px 0 -12px">⬇ ⬆</div>
+  <div class="box hum" style="text-align:center"><b>Human review screen (the analyst decides)</b>Click any value → source page with the value boxed · override with mandatory reason → recalculate → new version + diff · confirm qualitative checks · approve · hash-chained audit log with Verify chain</div>
+ </div>
+</div>
+<div class="foot">
+ <div class="pill"><b>122/122</b> fields · <b>38/38</b> critical<br>against an AI-verified, human-spot-checked key</div>
+ <div class="pill"><b>138/138</b> Excel formulas = Python<br><b>32/32</b> hand-checked metrics</div>
+ <div class="pill"><b>100%</b> citation coverage<br><b>21/21</b> IC note sections</div>
+ <div class="pill"><b>6.6 s</b> first draft (warm) · <b>108.5 s</b> cold<br>≈ <b>1 s</b> per reviewer action</div>
+</div>
+</div></body></html>

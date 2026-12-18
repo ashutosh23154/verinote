@@ -282,6 +282,12 @@ draft for the committee; it is not an investment decision.
 structural (internal fields, metrics derived from bank figures, limit/holding actuals and internal thresholds,
 page images of confidential or licensed documents) and a scrub of every displayed string against the local
 denylist. The scrub can over-mask a public number that happens to equal a denylisted one (seen once in the
-version-diff screenshot); we accept that. Committed images are allowed only under `docs/screenshots/` and
+version-diff screenshot); we accept that. Committed images are allowed only under `docs/screenshots/`, `docs/ppt_pack/` and
 `docs/img/`, and the public-safety check OCRs each one against the denylist (verified with a planted term).
 
+
+**D47. How run time is measured (T, 19 Dec).** Wall-clock time of `./verinote run` on the build laptop (Apple M4,
+16 GB). Cold: the OCR cache removed first, so the 13-page policy scan and both ads are OCR'd from scratch. Warm:
+OCR cached by file checksum, the normal case when a reviewer re-runs. Reviewer actions are timed through the same
+functions the review screen calls. The productivity comparison should add the analyst's review time to VeriNote's
+draft time before comparing with the manual baseline.

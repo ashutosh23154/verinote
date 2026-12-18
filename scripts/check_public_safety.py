@@ -36,7 +36,7 @@ BINARY_ALLOW = {
 BINARY_SUFFIXES = {".pdf", ".xlsx", ".xlsm", ".xls", ".docx", ".doc", ".pptx", ".ppt"}
 FORBIDDEN_PREFIXES = ("data/", "runs/", "outputs/", "eval/private/")
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
-IMAGE_DIRS = ("docs/screenshots/", "docs/img/")  # images are allowed only here, and are OCR-scanned
+IMAGE_DIRS = ("docs/screenshots/", "docs/img/", "docs/ppt_pack/")  # images are allowed only here, and are OCR-scanned
 
 
 def ocr_text(data: bytes) -> str | None:
