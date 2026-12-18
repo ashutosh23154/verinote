@@ -100,6 +100,9 @@ def _policy(case: str) -> None:
     print(f"  overall: {summary['overall']} (if unblocked: {summary['status_if_unblocked']})")
     for r in summary["reasons"]:
         print(f"  - {r}")
+    for tag, sc in summary.get("by_scenario", {}).items():
+        print(f"  at {tag.replace('oversub_', '')} oversubscription: {sc['status_if_unblocked']} if unblocked"
+              f" ({len(sc['changed'])} rule(s) change vs full allotment)")
 
 
 def _attest(case: str, rule_id: str, by: str, reason: str) -> int:

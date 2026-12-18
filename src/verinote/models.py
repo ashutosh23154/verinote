@@ -262,6 +262,7 @@ class ComplianceTestRecord(_Model):
     attested_by: str | None = None
     attested_at: datetime | None = None
     evidence: list[Citation] = Field(default_factory=list)  # RHP pages a reviewer should read
+    scenarios: dict[str, dict[str, str]] = Field(default_factory=dict)  # oversub tag -> {status, actual}
 
 
 class ICNoteSection(_Model):

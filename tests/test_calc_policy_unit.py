@@ -148,3 +148,18 @@ def test_attestations_clear_the_attestation_block():
 def test_breach_dominates_conditional_once_unblocked():
     _, _, tests = _run(issuer(price_lower=630, price_upper=633, post=30_000_000))
     assert overall_status(tests)["status_if_unblocked"] == OverallStatus.POLICY_BREACH.value
+
+
+def test_scenario_statuses_show_holding_passing_under_oversubscription():
+    D = Decimal
+    fields = issuer() + [rec("existing_holding_shares", D(0), "AS_OF"), rec("proposed_application_amount", D(600)),
+                         rec("lot_size", D(21)), rec("max_bid_qty_qib", D(9_000_000)),
+                         rec("oversubscription_scenarios", ["25", "50"])]
+    _metrics, t, tests = _run(fields)
+    hold = t["bank_holding_max"]
+    assert hold.status == S.CONDITIONAL  # ₹600 cr at ₹700 ≈ 8.57 mn shares ≈ 15% if fully allotted
+    assert hold.scenarios["oversub_25x"]["status"] == "PASS"
+    by = overall_status(tests)["by_scenario"]
+    assert list(by) == ["oversub_25x", "oversub_50x"]
+    assert "bank_holding_max" in by["oversub_25x"]["changed"]
+    assert by["oversub_25x"]["conditional"] == ["stop_loss"]

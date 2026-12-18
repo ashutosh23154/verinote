@@ -257,9 +257,12 @@ class PolicyEngine:
         note = None if status == S.PASS else (
             f"Holding stays below the limit at oversubscription above {be.result.quantize(Decimal('0.01'))}x"
             if be and be.result else None)
-        return self.record(rule, status, f"< {_pct(mx)} of post-issue shares", actual,
-                           "(existing holding + allotted shares) ÷ post-issue shares; full allotment is the worst case",
-                           {"full_allotment_pct": full}, [hold, app, cap], self._cite(post), note)
+        out = self.record(rule, status, f"< {_pct(mx)} of post-issue shares", actual,
+                          "(existing holding + allotted shares) ÷ post-issue shares; full allotment is the worst case",
+                          {"full_allotment_pct": full}, [hold, app, cap], self._cite(post), note)
+        out.scenarios = {s.scenario: {"status": (S.PASS if s.result < mx else S.FAIL).value, "actual": _pct(s.result)}
+                         for s in self._scenarios() if s.result is not None}
+        return out
 
     def rule_industry_group_allotment_max(self, rule):
         mx = Decimal(str(rule["threshold"]["max_inr_crore"]))
@@ -316,8 +319,13 @@ class PolicyEngine:
             f"{m.scenario.split('|')[1]}: {_cr(m.result)}" for m in allot)) if allot else None
         basis = ("Tested on the application amount (team decision D2); allotment shown alongside"
                  + ("; exposure is the application alone" if exposure_field is None else ""))
-        return self.record(rule, status, threshold, actual, basis,
-                           {"limit": lim.result, "headroom_after_application": after.result}, used, [], note)
+        out = self.record(rule, status, threshold, actual, basis,
+                          {"limit": lim.result, "headroom_after_application": after.result}, used, [], note)
+        if out.status != S.MANUAL_REVIEW:
+            out.scenarios = {m.scenario.split("|")[1]: {"status": (S.PASS if m.result >= 0 else S.FAIL).value,
+                                                        "actual": f"headroom {_cr(m.result)}"}
+                             for m in allot if m.result is not None}
+        return out
 
     def rule_internal_limit_single_ipo(self, rule):
         return self._limit_rule(rule, "limit_internal_single_ipo", None)
@@ -384,11 +392,33 @@ def overall_status(tests: list[ComplianceTestRecord]) -> dict[str, Any]:
         reasons.append(f"{len(pending)} reviewer attestation(s) pending: {', '.join(pending)}")
     if unapproved:
         reasons.append(f"{len(unapproved)} rule(s) rest on unapproved inputs: {', '.join(unapproved)}")
+    # What the result looks like at each allotment scenario: rules with scenario results use them, the rest keep
+    # their single status. Shown so the committee can see the final picture under realistic oversubscription.
+    tags = sorted({k for t in rules for k in t.scenarios}, key=_oversub_order)
+    by_scenario = {}
+    for tag in tags:
+        st = {t.rule_id: S(t.scenarios[tag]["status"]) if tag in t.scenarios else t.status for t in rules}
+        worst = (OverallStatus.POLICY_BREACH if S.FAIL in st.values() else OverallStatus.CONDITIONAL
+                 if S.CONDITIONAL in st.values() else OverallStatus.ALL_CHECKS_PASS)
+        by_scenario[tag] = {
+            "status_if_unblocked": worst.value,
+            "manual_review": [r for r, v in st.items() if v == S.MANUAL_REVIEW],
+            "fail": [r for r, v in st.items() if v == S.FAIL],
+            "conditional": [r for r, v in st.items() if v == S.CONDITIONAL],
+            "changed": {t.rule_id: f"{t.status.value} → {t.scenarios[tag]['status']} ({t.scenarios[tag]['actual']})"
+                        for t in rules if tag in t.scenarios and t.scenarios[tag]["status"] != t.status.value},
+        }
     return {"overall": overall.value, "status_if_unblocked": computed.value, "reasons": reasons,
+            "by_scenario": by_scenario,
             "counts": {s.value: sum(1 for t in rules if t.status == s) for s in S},
             "attestations": {"pending": len(pending), "given": sum(1 for t in tests if t.requires_attestation) - len(pending)},
             "breaches": fails, "conditional": conds,
             "note": "VeriNote reports policy test results only. The investment decision is the Investment Committee's."}
+
+
+def _oversub_order(tag: str) -> Decimal:
+    m = re.search(r"([\d.]+)x", tag)
+    return Decimal(m.group(1)) if m else Decimal(0)
 
 
 def load_attestations(run_dir: Path) -> dict[str, dict[str, Any]]:
